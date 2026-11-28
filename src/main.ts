@@ -15,6 +15,7 @@ import {patchFoldManager} from "./fold-properties";
 import {dailyNotePathToDateKey, getDailyNotesConfig} from "./daily-notes";
 import {registerEmilyUriHandler} from "./uri";
 import {TodoistService} from "./todoist/service";
+import {GitignoreMenu} from "./gitignore";
 
 export default class EmilyPlugin extends Plugin {
 	settings: EmilySettings;
@@ -189,6 +190,7 @@ export default class EmilyPlugin extends Plugin {
 
 		this.addSettingTab(new EmilySettingTab(this.app, this));
 		registerEmilyUriHandler(this);
+		new GitignoreMenu(this).register();
 
 		this.freqSort = new FrequencyLinkSort(this.app, this);
 		const freqSort = this.freqSort;
