@@ -14,8 +14,15 @@ const MARKER_KEY = "emily-todoist";
 /** Heading tasks go under when their project can't be named. */
 const UNKNOWN_PROJECT = "Other";
 
-/** Title at the top of every export note, above the per-project headings. */
-const TITLE = "# Completed Tasks";
+/**
+ * Title at the top of every export note, above the per-project headings. It
+ * links to the day's daily note: a backlinks pane that shows the block around
+ * each link (like Better Backlinks) then shows this whole section, tasks and
+ * all, on the daily note.
+ */
+function title(dailyNote: string): string {
+	return `# [[${dailyNote}|Completed tasks]]`;
+}
 
 export type WriteResult = "written" | "unchanged" | "empty" | "foreign";
 
@@ -72,8 +79,8 @@ export function groupByDay(tasks: CompletedTask[]): Map<string, CompletedTask[]>
 /**
  * The full note body for a day. Deterministic: the same tasks always render
  * the same text, so an unchanged day never rewrites the file. `dailyNote` is
- * the name of the day's daily note, linked from the frontmatter so the export
- * shows up in that note's backlinks.
+ * the name of the day's daily note, linked from the title so the export shows
+ * up in that note's backlinks.
  */
 export function renderExport(
 	settings: EmilySettings,
@@ -87,11 +94,9 @@ export function renderExport(
 		"---",
 		`${MARKER_KEY}: true`,
 		`date: ${dateKey}`,
-		"links:",
-		`  - "[[${dailyNote}]]"`,
 		"---",
 		"",
-		TITLE,
+		title(dailyNote),
 		"",
 	];
 
