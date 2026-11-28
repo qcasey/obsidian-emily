@@ -866,7 +866,7 @@
 
 .emily-journal-title {
 	font-family: var(--h1-font, var(--font-text, inherit));
-	font-size: calc(var(--h1-size, 2em) * 1.2);
+	font-size: calc(var(--h1-size, 2em) * 1.8);
 	font-weight: 800;
 	font-style: var(--h1-style, normal);
 	font-variant: var(--h1-variant, normal);
@@ -1006,8 +1006,12 @@
 
 /* Only the title shares its row with the floating action buttons */
 .is-phone .emily-journal-title {
-	font-size: var(--h1-size, 2em);
+	font-size: calc(var(--h1-size, 2em) * 1.5);
 	padding-right: 88px;
+}
+
+.is-phone .emily-journal-title.is-long {
+	font-size: calc(var(--h1-size, 2em) * 1.1);
 }
 
 /* Journal entry spacing: lines starting with a timestamp in daily notes get

@@ -335,10 +335,14 @@ export class JournalView extends ItemView {
 		const basename = dailyNoteBasename(this.app, this.plugin.settings, date);
 
 		if (this.plugin.settings.journalRelativeDates) {
-			section.titleEl.setText(this.relativeLabel(date));
+			const label = this.relativeLabel(date);
+			section.titleEl.setText(label);
+			// Phones size long labels ("Last Wednesday") down so they fit on one line
+			section.titleEl.toggleClass("is-long", label.length > 11);
 			section.subtitleEl.setText(basename);
 		} else {
 			section.titleEl.setText(basename);
+			section.titleEl.toggleClass("is-long", basename.length > 11);
 			section.subtitleEl.setText("");
 		}
 
