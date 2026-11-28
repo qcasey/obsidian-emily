@@ -1206,8 +1206,8 @@ body .cm-editor .cm-line .emily-timestamp[data-emily-12h]::after {
 	height: 44px;
 }
 
-/* Hidden number input that brings up the 123 keyboard for a log value; sits
-   over the cursor so focusing it doesn't scroll. 16px keeps iOS from zooming. */
+/* Hidden input that brings up the number pad for a log value; sits over the
+   cursor so focusing it doesn't scroll. 16px keeps iOS from zooming. */
 .emily-number-entry {
 	position: fixed;
 	top: var(--emily-number-entry-top, 0);
@@ -1219,4 +1219,18 @@ body .cm-editor .cm-line .emily-timestamp[data-emily-12h]::after {
 	opacity: 0;
 	font-size: 16px;
 	pointer-events: none;
+}
+
+/* The number pad has no space or return key; this ends the value instead */
+.emily-number-entry-done {
+	position: fixed;
+	top: var(--emily-number-entry-top, 0);
+	left: calc(var(--emily-number-entry-left, 0) + 10px);
+	transform: translateY(-15%);
+	z-index: var(--layer-popover);
+	height: auto;
+	padding: 3px 12px;
+	border-radius: var(--radius-l);
+	font-size: var(--font-ui-small);
+	box-shadow: var(--shadow-s);
 }

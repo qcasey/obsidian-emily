@@ -4,13 +4,15 @@ import type {Editor} from "obsidian";
 /**
  * Number keyboard for the value of a log entry on mobile.
  *
- * The editor is a contenteditable, and no `inputmode` gives iOS its 123
- * keyboard *with* a space bar; only `<input type="number">` does. So while a
- * value is being typed, a hidden number input takes focus and forwards each
- * keystroke into the note. Typing a space (or anything that isn't part of a
- * number), Enter, an arrow key or Escape hands focus back to the editor, and
- * the normal keyboard with it. Focus moves between the two without the
- * keyboard closing, as long as it happens while handling the keystroke.
+ * While a value is being typed, a hidden input with `inputmode="decimal"`
+ * takes focus, which brings up the phone's dial-pad style number pad, and
+ * forwards each keystroke into the note. That pad has no space or return
+ * key, so a small Done pill sits beside the cursor: it adds the space and
+ * hands focus back to the editor, and the normal keyboard with it. Tapping
+ * the note, or (on keyboards that have them) typing a space or letter,
+ * Enter, an arrow key or Escape, does the same. Focus moves between the two
+ * without the keyboard closing, as long as it happens during the tap or
+ * keystroke.
  */
 
 /** A link picked on the armed line within this long starts number entry. */
@@ -56,14 +58,22 @@ export class NumberEntry {
 		this.cancel();
 		const doc = document;
 		const input = doc.createElement("input");
-		input.type = "number";
+		input.type = "text";
+		input.inputMode = "decimal";
 		input.className = "emily-number-entry";
 		input.setAttribute("autocomplete", "off");
 		input.setAttribute("autocorrect", "off");
 		input.setAttribute("enterkeyhint", "done");
 		input.value = SENTINEL;
-		this.place(editor, input);
 		doc.body.appendChild(input);
+
+		const pill = doc.createElement("button");
+		pill.className = "emily-number-entry-done";
+		pill.textContent = "Done";
+		pill.setAttribute("aria-label", "Done with the number");
+		doc.body.appendChild(pill);
+		const reposition = () => this.place(editor, input, pill);
+		reposition();
 
 		let done = false;
 		const finish = (refocus: boolean) => {
@@ -73,11 +83,13 @@ export class NumberEntry {
 			// Focus the editor before the input goes, so the keyboard stays up
 			if (refocus) editor.focus();
 			input.remove();
+			pill.remove();
 		};
 		this.stop = () => finish(false);
 
 		const insert = (text: string) => {
 			editor.replaceSelection(text);
+			reposition();
 		};
 		const backspace = () => {
 			const cursor = editor.getCursor();
@@ -85,7 +97,16 @@ export class NumberEntry {
 			// Never eat into the link; stop at the space after it
 			if (LOG_LINK_END.test(before)) return;
 			editor.replaceRange("", {line: cursor.line, ch: cursor.ch - 1}, cursor);
+			reposition();
 		};
+
+		// Acts on pointerdown, before the tap can move focus and blur the input;
+		// focusing the editor within the tap keeps the keyboard up
+		pill.addEventListener("pointerdown", (e) => {
+			e.preventDefault();
+			insert(" ");
+			finish(true);
+		});
 
 		input.addEventListener("beforeinput", (e: InputEvent) => {
 			e.preventDefault();
@@ -118,14 +139,19 @@ export class NumberEntry {
 		input.value = SENTINEL;
 	}
 
-	/** Put the input over the cursor so focusing it doesn't scroll the note. */
-	private place(editor: Editor, input: HTMLInputElement): void {
+	/**
+	 * Put the input over the cursor so focusing it doesn't scroll the note, and
+	 * the Done pill just after the cursor.
+	 */
+	private place(editor: Editor, input: HTMLInputElement, pill: HTMLElement): void {
 		const cm = (editor as unknown as {cm?: {coordsAtPos?: (pos: number) => {left: number; top: number} | null; state?: {selection: {main: {head: number}}}}}).cm;
 		const head = cm?.state?.selection.main.head;
 		const coords = head !== undefined ? cm?.coordsAtPos?.(head) : null;
-		input.setCssProps({
+		const props = {
 			"--emily-number-entry-top": `${coords?.top ?? 0}px`,
 			"--emily-number-entry-left": `${coords?.left ?? 0}px`,
-		});
+		};
+		input.setCssProps(props);
+		pill.setCssProps(props);
 	}
 }
