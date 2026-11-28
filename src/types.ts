@@ -105,6 +105,8 @@ export interface EmilySettings {
 	journalReplaceDailyNote: boolean;
 	/** Show a daily note's inline title as a relative date (Today, Last Friday…); selecting it reveals the filename to rename. */
 	relativeNoteTitles: boolean;
+	/** Rename pasted or dropped images with a descriptive name from an AI model (via Fava client's AI settings). */
+	aiRenameImages: boolean;
 	/** Export completed Todoist tasks to per-day notes when a day is opened (that day, plus the last 14 with a daily note). */
 	todoistEnabled: boolean;
 	/** Todoist API token, stored in the plugin's data.json in plain text. */
@@ -161,6 +163,7 @@ export const DEFAULT_SETTINGS: EmilySettings = {
 	journalRelativeDates: true,
 	journalReplaceDailyNote: true,
 	relativeNoteTitles: true,
+	aiRenameImages: false,
 	todoistEnabled: false,
 	todoistApiToken: "",
 	todoistFileFormat: "Journal/YYYY/YYYY-MM-DD-todoist.md",

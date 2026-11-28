@@ -111,6 +111,22 @@ the tasks you completed on a given day to their own note, e.g.
   entry pointing at that day's daily note, so it shows up in the daily note's
   backlinks.
 
+## AI image renaming
+
+Off by default. When **Settings → Emily → Images → Use AI to rename imported
+images** is on, an image you paste or drop into a note gets a short descriptive
+name (e.g. `Receipt from corner bakery.png`) in place of `Pasted image 2026…`
+or `IMG_1234`. Links to it are updated.
+
+- **What is sent, and where.** A copy of the image, downscaled to at most
+  1024px, to the AI set up in the **Fava client** plugin: the Anthropic API
+  (`api.anthropic.com`, model `claude-haiku-5-5`) when its provider is Claude,
+  or your own Ollama server otherwise. Nothing else from the vault is sent.
+  Emily stores no key of its own; it uses Fava client's.
+- **Which images.** Only images with a generic name (`Pasted image…`, `IMG_…`,
+  `Screenshot…`, `PXL_…`, bare numbers) that appear while you're editing the
+  note that links them. Images arriving through sync are left alone.
+
 ## API Documentation
 
 See https://docs.obsidian.md

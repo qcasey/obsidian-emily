@@ -1,5 +1,6 @@
 import {App, Notice, PluginSettingTab, Setting, moment} from "obsidian";
 import {formatDatePath} from "./todoist/export";
+import {aiProviderStatus} from "./ai-vision";
 import type EmilyPlugin from "./main";
 import {DEFAULT_SETTINGS} from "./types";
 import type {EmilySettings} from "./types";
@@ -21,9 +22,29 @@ export class EmilySettingTab extends PluginSettingTab {
 		this.displayEditorAppearance(containerEl);
 		this.displayInfiniteJournal(containerEl);
 		this.displayTrackingChart(containerEl);
+		this.displayImages(containerEl);
 		this.displayPlaces(containerEl);
 		this.displayTodoist(containerEl);
 		this.displayFeelingsWheel(containerEl);
+	}
+
+	private displayImages(containerEl: HTMLElement): void {
+		this.heading(containerEl, "Images");
+
+		const status = aiProviderStatus(this.app);
+		const where = status.ok
+			? (status.provider === "claude" ? "Currently sends to the Anthropic API." : "Currently sends to your Ollama server.")
+			: `Not available yet: ${status.reason}.`;
+		new Setting(containerEl)
+			.setName("Use AI to rename imported images")
+			.setDesc("Give images you paste or drop into a note a descriptive name in place of names like \"Pasted image 2026…\" or \"IMG_1234\". "
+				+ "A downscaled copy of each image is sent to the AI set up in the Fava client plugin. " + where)
+			.addToggle(toggle => toggle
+				.setValue(this.plugin.settings.aiRenameImages)
+				.onChange(async (value) => {
+					this.plugin.settings.aiRenameImages = value;
+					await this.plugin.saveSettings();
+				}));
 	}
 
 	private displayPlaces(containerEl: HTMLElement): void {

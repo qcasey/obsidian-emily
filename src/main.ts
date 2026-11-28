@@ -17,6 +17,7 @@ import {registerEmilyUriHandler} from "./uri";
 import {TodoistService} from "./todoist/service";
 import {GitignoreMenu} from "./gitignore";
 import {RelativeTitles} from "./relative-title";
+import {ImageRenamer} from "./image-rename";
 import {READY_CLASS, startupSnippetWriter, writeStartupSnippet} from "./startup-snippet";
 
 export default class EmilyPlugin extends Plugin {
@@ -200,6 +201,7 @@ export default class EmilyPlugin extends Plugin {
 		new GitignoreMenu(this).register();
 		this.relativeTitles = new RelativeTitles(this);
 		this.relativeTitles.register();
+		new ImageRenamer(this).register();
 
 		this.freqSort = new FrequencyLinkSort(this.app, this);
 		const freqSort = this.freqSort;
