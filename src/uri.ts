@@ -29,6 +29,13 @@ const FOCUS_RETRY_DELAYS = [0, 100, 300, 700, 1500];
  *                     (the editor is focused when the wheel closes instead of
  *                     before it opens, so the keyboard doesn't cover it)
  *
+ * Quick log, e.g. from a Control Center or Home Screen shortcut:
+ *
+ * - `log`             open the quick log's topic picker
+ * - `log=Caffeine`    open the quick log straight on the number pad for Caffeine
+ *
+ * The quick log writes to today's note itself, so no note is opened.
+ *
  * Logging a place, e.g. from a Shortcut that knows where the phone is:
  *
  * - `place=...`          name of the place, as reverse-geocoding reported it
@@ -54,6 +61,11 @@ export function registerEmilyUriHandler(plugin: EmilyPlugin): void {
 
 async function handle(plugin: EmilyPlugin, params: ObsidianProtocolData): Promise<void> {
 	const {app, settings} = plugin;
+	if (params.log !== undefined) {
+		// A bare `log` arrives as "true"
+		plugin.openQuickLog(isTrue(params.log) ? null : params.log);
+		return;
+	}
 	const file = await resolveTarget(app, plugin, params);
 	if (!file) {
 		new Notice("Emily: no note to open");

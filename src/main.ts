@@ -18,6 +18,7 @@ import {TodoistService} from "./todoist/service";
 import {GitignoreMenu} from "./gitignore";
 import {RelativeTitles} from "./relative-title";
 import {ImageRenamer} from "./image-rename";
+import {QuickLogModal} from "./quick-log/modal";
 import {READY_CLASS, startupSnippetWriter, writeStartupSnippet} from "./startup-snippet";
 
 export default class EmilyPlugin extends Plugin {
@@ -116,6 +117,13 @@ export default class EmilyPlugin extends Plugin {
 				const newCh = (insertedLines.length === 1 ? cursor.ch : 0) + lastLine.length;
 				editor.setCursor({line: newLine, ch: newCh});
 			},
+		});
+
+		this.addCommand({
+			id: "quick-log",
+			name: "Quick log",
+			icon: "list-plus",
+			callback: () => this.openQuickLog(),
 		});
 
 		this.addCommand({
@@ -307,6 +315,11 @@ export default class EmilyPlugin extends Plugin {
 				: undefined,
 		);
 		overlay.open();
+	}
+
+	/** Open the quick log, starting on the number pad when `topic` is given. */
+	openQuickLog(topic: string | null = null): void {
+		new QuickLogModal(this.app, this, topic?.trim() || null).open();
 	}
 
 	/** "YYYY-MM-DD" of the daily note in the active view, or today. */

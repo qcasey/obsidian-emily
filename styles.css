@@ -1078,3 +1078,130 @@ body .cm-editor .cm-line .emily-timestamp[data-emily-12h]::after {
 .emily-relative-title {
 	cursor: text;
 }
+
+/* Quick log: topic picker, then a number pad with an optional reason */
+.emily-quick-log {
+	width: min(380px, 100%);
+}
+
+.emily-ql-title {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+
+.emily-ql-back {
+	margin-left: calc(-1 * var(--size-4-2));
+}
+
+.emily-ql-time {
+	margin-left: auto;
+	margin-right: var(--size-4-8);
+	font-size: var(--font-ui-small);
+	font-weight: normal;
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.emily-ql-loading,
+.emily-ql-empty {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	padding: var(--size-4-2) 0;
+}
+
+.emily-ql-topics {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: var(--size-4-2);
+	margin-bottom: var(--size-4-3);
+}
+
+.emily-ql-topic {
+	height: auto;
+	min-height: 52px;
+	padding: var(--size-4-2);
+	white-space: normal;
+	font-size: var(--font-ui-medium);
+}
+
+.emily-ql-topic.mod-new {
+	grid-column: 1 / -1;
+	color: var(--text-accent);
+}
+
+.emily-ql-search,
+.emily-ql-reason {
+	width: 100%;
+}
+
+.emily-ql-display {
+	display: flex;
+	align-items: baseline;
+	justify-content: center;
+	gap: var(--size-4-2);
+	padding: var(--size-4-2) 0 var(--size-4-1);
+}
+
+.emily-ql-value {
+	font-size: 2.6em;
+	font-weight: var(--font-semibold);
+	font-variant-numeric: tabular-nums;
+	line-height: 1.1;
+}
+
+.emily-ql-value.is-empty {
+	color: var(--text-faint);
+}
+
+.emily-ql-unit {
+	color: var(--text-muted);
+}
+
+.emily-ql-chips {
+	display: flex;
+	justify-content: center;
+	min-height: 28px;
+	margin-bottom: var(--size-4-3);
+}
+
+.emily-ql-chip {
+	height: 26px;
+	padding: 0 var(--size-4-3);
+	border-radius: var(--radius-l);
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+
+.emily-ql-pad {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: var(--size-4-2);
+	margin-bottom: var(--size-4-3);
+}
+
+.emily-ql-key {
+	height: 52px;
+	font-size: 1.4em;
+	font-variant-numeric: tabular-nums;
+}
+
+/* Present but quiet: an underline rather than a full field */
+.emily-quick-log input.emily-ql-reason {
+	border: none;
+	border-bottom: 1px solid var(--background-modifier-border);
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	margin-bottom: var(--size-4-3);
+}
+
+.emily-quick-log input.emily-ql-reason:focus {
+	box-shadow: none;
+	border-bottom-color: var(--interactive-accent);
+}
+
+.emily-ql-submit {
+	width: 100%;
+	height: 44px;
+}
