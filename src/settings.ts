@@ -329,6 +329,17 @@ export class EmilySettingTab extends PluginSettingTab {
 					this.app.workspace.updateOptions();
 				}));
 
+		new Setting(containerEl)
+			.setName("Relative note titles")
+			.setDesc("Show a daily note's title as Today, Yesterday, Last Friday, 3 weeks ago, etc. The filename isn't changed; select the title to see and rename it")
+			.addToggle(toggle => toggle
+				.setValue(this.plugin.settings.relativeNoteTitles)
+				.onChange(async (value) => {
+					this.plugin.settings.relativeNoteTitles = value;
+					await this.plugin.saveSettings();
+					this.plugin.relativeTitles.refreshAll();
+				}));
+
 		const snippet = new Setting(containerEl)
 			.setName("Startup snippet")
 			.setDesc("");

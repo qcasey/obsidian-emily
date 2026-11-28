@@ -16,11 +16,13 @@ import {dailyNotePathToDateKey, getDailyNotesConfig} from "./daily-notes";
 import {registerEmilyUriHandler} from "./uri";
 import {TodoistService} from "./todoist/service";
 import {GitignoreMenu} from "./gitignore";
+import {RelativeTitles} from "./relative-title";
 import {READY_CLASS, startupSnippetWriter, writeStartupSnippet} from "./startup-snippet";
 
 export default class EmilyPlugin extends Plugin {
 	settings: EmilySettings;
 	todoist: TodoistService;
+	relativeTitles: RelativeTitles;
 	private journalRibbonEl: HTMLElement | null = null;
 	private originalDailyNotesCallback: (() => unknown) | null = null;
 	private freqSort: FrequencyLinkSort | null = null;
@@ -196,6 +198,8 @@ export default class EmilyPlugin extends Plugin {
 		this.addSettingTab(new EmilySettingTab(this.app, this));
 		registerEmilyUriHandler(this);
 		new GitignoreMenu(this).register();
+		this.relativeTitles = new RelativeTitles(this);
+		this.relativeTitles.register();
 
 		this.freqSort = new FrequencyLinkSort(this.app, this);
 		const freqSort = this.freqSort;

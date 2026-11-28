@@ -103,6 +103,8 @@ export interface EmilySettings {
 	infiniteJournal: boolean;
 	journalRelativeDates: boolean;
 	journalReplaceDailyNote: boolean;
+	/** Show a daily note's inline title as a relative date (Today, Last Friday…); selecting it reveals the filename to rename. */
+	relativeNoteTitles: boolean;
 	/** Export completed Todoist tasks to per-day notes when a day is opened (that day, plus the last 14 with a daily note). */
 	todoistEnabled: boolean;
 	/** Todoist API token, stored in the plugin's data.json in plain text. */
@@ -158,6 +160,7 @@ export const DEFAULT_SETTINGS: EmilySettings = {
 	infiniteJournal: true,
 	journalRelativeDates: true,
 	journalReplaceDailyNote: true,
+	relativeNoteTitles: true,
 	todoistEnabled: false,
 	todoistApiToken: "",
 	todoistFileFormat: "Journal/YYYY/YYYY-MM-DD-todoist.md",

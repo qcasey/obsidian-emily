@@ -1069,3 +1069,12 @@ body .cm-editor .cm-line .emily-timestamp[data-emily-12h]::after {
 	pointer-events: none;
 	color: var(--text-faint);
 }
+
+/* Relative date drawn in place of a daily note's inline title; select it to rename */
+.inline-title.emily-relative-hidden {
+	display: none;
+}
+
+.emily-relative-title {
+	cursor: text;
+}
