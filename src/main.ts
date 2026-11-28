@@ -16,6 +16,7 @@ import {dailyNotePathToDateKey, getDailyNotesConfig} from "./daily-notes";
 import {registerEmilyUriHandler} from "./uri";
 import {TodoistService} from "./todoist/service";
 import {GitignoreMenu} from "./gitignore";
+import {READY_CLASS, startupSnippetWriter, writeStartupSnippet} from "./startup-snippet";
 
 export default class EmilyPlugin extends Plugin {
 	settings: EmilySettings;
@@ -23,10 +24,14 @@ export default class EmilyPlugin extends Plugin {
 	private journalRibbonEl: HTMLElement | null = null;
 	private originalDailyNotesCallback: (() => unknown) | null = null;
 	private freqSort: FrequencyLinkSort | null = null;
+	private writeStartupSnippet: () => void = () => {};
 
 	async onload() {
 		await this.loadSettings();
 		this.applyTimestampStyles();
+		// Hands styling over from the startup snippet, which only applies before this class is set
+		document.body.addClass(READY_CLASS);
+		this.writeStartupSnippet = startupSnippetWriter(this.app, () => this.settings);
 		this.todoist = new TodoistService(this);
 		// Patched before the workspace is restored so notes reopened at startup load folded too
 		this.register(patchFoldManager(this.app, () => this.settings.foldPropertiesByDefault));
@@ -198,6 +203,7 @@ export default class EmilyPlugin extends Plugin {
 		this.app.workspace.onLayoutReady(() => {
 			freqSort.patchNativeSuggest();
 			this.patchDailyNotesCommand();
+			void writeStartupSnippet(this.app, this.settings);
 		});
 		this.registerEvent(
 			this.app.metadataCache.on("resolved", () => {
@@ -325,6 +331,7 @@ export default class EmilyPlugin extends Plugin {
 		document.body.style.removeProperty("--emily-timestamp-gap");
 		document.body.removeClass("emily-timestamp-mono");
 		document.body.removeClass("emily-timestamp-muted");
+		document.body.removeClass(READY_CLASS);
 		// Restore the core daily-notes command callback
 		if (this.originalDailyNotesCallback) {
 			const cmd = this.getDailyNotesCommand();
@@ -412,6 +419,7 @@ export default class EmilyPlugin extends Plugin {
 	async saveSettings() {
 		await this.saveData(this.settings);
 		this.applyTimestampStyles();
+		this.writeStartupSnippet();
 	}
 
 	/** Expose the journal timestamp settings to CSS on the body element. */

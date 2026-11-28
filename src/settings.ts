@@ -329,6 +329,19 @@ export class EmilySettingTab extends PluginSettingTab {
 					this.app.workspace.updateOptions();
 				}));
 
+		const snippet = new Setting(containerEl)
+			.setName("Startup snippet")
+			.setDesc("");
+		snippet.descEl.appendText(
+			"On mobile, notes appear before plugins load, so journal spacing and folded properties pop in a moment later. "
+			+ "Emily keeps a CSS snippet, emily-startup.css, that applies them early. Turn it on under ");
+		// eslint-disable-next-line obsidianmd/ui/sentence-case -- literal UI label / property syntax
+		snippet.descEl.createEl("strong", {text: "Settings → Appearance → CSS snippets"});
+		snippet.descEl.appendText(", and add ");
+		// eslint-disable-next-line obsidianmd/ui/sentence-case -- literal UI label / property syntax
+		snippet.descEl.createEl("code", {text: "cssclasses: journal"});
+		snippet.descEl.appendText(" to your daily notes' properties.");
+
 		new Setting(containerEl)
 			.setName("Highlight feelings in editor")
 			.setDesc("Underline emotions inside {} with a colored line matching their position on the feelings wheel")
