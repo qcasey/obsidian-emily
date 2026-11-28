@@ -1205,3 +1205,18 @@ body .cm-editor .cm-line .emily-timestamp[data-emily-12h]::after {
 	width: 100%;
 	height: 44px;
 }
+
+/* Hidden number input that brings up the 123 keyboard for a log value; sits
+   over the cursor so focusing it doesn't scroll. 16px keeps iOS from zooming. */
+.emily-number-entry {
+	position: fixed;
+	top: var(--emily-number-entry-top, 0);
+	left: var(--emily-number-entry-left, 0);
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	border: 0;
+	opacity: 0;
+	font-size: 16px;
+	pointer-events: none;
+}

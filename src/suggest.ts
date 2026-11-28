@@ -71,6 +71,13 @@ export class FrequencyLinkSort {
 					// Never let a cosmetic tweak break link insertion
 				}
 			}
+			if (editor) {
+				try {
+					self.plugin.numberEntry.linkInserted(editor);
+				} catch (e) {
+					console.error("Emily: number entry failed", e);
+				}
+			}
 			return result;
 		};
 	}

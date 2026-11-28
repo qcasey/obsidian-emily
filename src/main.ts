@@ -19,12 +19,15 @@ import {GitignoreMenu} from "./gitignore";
 import {RelativeTitles} from "./relative-title";
 import {ImageRenamer} from "./image-rename";
 import {QuickLogModal} from "./quick-log/modal";
+import {insertTimestampLink} from "./timestamp-insert";
+import {NumberEntry} from "./number-entry";
 import {READY_CLASS, startupSnippetWriter, writeStartupSnippet} from "./startup-snippet";
 
 export default class EmilyPlugin extends Plugin {
 	settings: EmilySettings;
 	todoist: TodoistService;
 	relativeTitles: RelativeTitles;
+	readonly numberEntry = new NumberEntry();
 	private journalRibbonEl: HTMLElement | null = null;
 	private originalDailyNotesCallback: (() => unknown) | null = null;
 	private freqSort: FrequencyLinkSort | null = null;
@@ -80,42 +83,17 @@ export default class EmilyPlugin extends Plugin {
 			id: "insert-timestamp-link",
 			name: "Insert timestamp and link",
 			icon: "clock",
+			editorCallback: (editor: Editor) => insertTimestampLink(editor, this.settings),
+		});
+
+		this.addCommand({
+			id: "insert-timestamp-link-number",
+			name: "Insert timestamp and link, then a number",
+			icon: "clock-9",
 			editorCallback: (editor: Editor) => {
-				const cursor = editor.getCursor();
-				const currentLine = editor.getLine(cursor.line);
-				const prevLine = cursor.line > 0 ? editor.getLine(cursor.line - 1) : "";
-
-				const now = new Date();
-				const hh = String(now.getHours()).padStart(2, "0");
-				const mm = String(now.getMinutes()).padStart(2, "0");
-				const stamp = `${hh}:${mm} [[`;
-
-				// If current line is just a bare timestamp (e.g. "08:36 "), replace it
-				if (/^\d{2}:\d{2}\s*$/.test(currentLine)) {
-					const from = {line: cursor.line, ch: 0};
-					const to = {line: cursor.line, ch: currentLine.length};
-					editor.replaceRange(stamp, from, to);
-					editor.setCursor({line: cursor.line, ch: stamp.length});
-					return;
-				}
-
-				// Start on a fresh line; optionally leave a blank line above it.
-				const blank = this.settings.insertBlankLine;
-				let prefix = "";
-				if (currentLine.trim() !== "") {
-					prefix = blank ? "\n\n" : "\n";
-				} else if (blank && prevLine.trim() !== "") {
-					prefix = "\n";
-				}
-
-				const text = `${prefix}${stamp}`;
-
-				editor.replaceRange(text, cursor);
-				const insertedLines = text.split("\n");
-				const lastLine = insertedLines[insertedLines.length - 1] as string;
-				const newLine = cursor.line + insertedLines.length - 1;
-				const newCh = (insertedLines.length === 1 ? cursor.ch : 0) + lastLine.length;
-				editor.setCursor({line: newLine, ch: newCh});
+				insertTimestampLink(editor, this.settings);
+				// Once a link is picked, the value is typed on the number keyboard
+				this.numberEntry.arm(editor);
 			},
 		});
 
@@ -347,6 +325,7 @@ export default class EmilyPlugin extends Plugin {
 	}
 
 	onunload() {
+		this.numberEntry.cancel();
 		document.body.style.removeProperty("--emily-timestamp-gap");
 		document.body.removeClass("emily-timestamp-mono");
 		document.body.removeClass("emily-timestamp-muted");
