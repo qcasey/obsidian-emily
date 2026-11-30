@@ -33,7 +33,11 @@ export class EmilySettingTab extends PluginSettingTab {
 
 		const status = aiProviderStatus(this.app);
 		const where = status.ok
-			? (status.provider === "claude" ? "Currently sends to the Anthropic API." : "Currently sends to your Ollama server.")
+			? {
+				claude: "Currently sends to the Anthropic API.",
+				ollama: "Currently sends to your Ollama server.",
+				openai: "Currently sends to the OpenAI-compatible server set up there.",
+			}[status.provider]
 			: `Not available yet: ${status.reason}.`;
 		new Setting(containerEl)
 			.setName("Use AI to rename imported images")

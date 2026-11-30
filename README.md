@@ -122,7 +122,9 @@ or `IMG_1234`. Links to it are updated.
 - **What is sent, and where.** A copy of the image, downscaled to at most
   1024px, to the AI set up in the **Fava client** plugin: the Anthropic API
   (`api.anthropic.com`, model `claude-haiku-5-5`) when its provider is Claude,
-  or your own Ollama server otherwise. Nothing else from the vault is sent.
+  the server and model given there when it's OpenAI-compatible (OpenAI itself,
+  a LiteLLM or OpenRouter gateway, LM Studio, an Ollama server's `/v1`), or
+  your own Ollama server otherwise. Nothing else from the vault is sent.
   Emily stores no key of its own; it uses Fava client's.
 - **Which images.** Only images with a generic name (`Pasted image…`, `IMG_…`,
   `Screenshot…`, `PXL_…`, bare numbers) that appear while you're editing the
