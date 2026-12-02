@@ -1,4 +1,4 @@
-import {App, MarkdownView, TFile} from "obsidian";
+import {App, MarkdownView, TFile, getFrontMatterInfo} from "obsidian";
 
 interface FoldRange {
 	from: number;
@@ -17,17 +17,26 @@ interface FoldManager {
 /** Obsidian records collapsed properties as a fold that starts at line 0. */
 const PROPERTIES_FOLD: FoldRange = {from: 0, to: 0};
 
-function hasFrontmatter(app: App, file: TFile): boolean {
-	return app.metadataCache.getFileCache(file)?.frontmatterPosition !== undefined;
-}
-
-/** Line count of the file as currently loaded in an editor, or 0 if none is open. */
-function lineCount(app: App, file: TFile): number {
+/** Markdown views showing the file, including the one that is loading it right now. */
+function viewsOf(app: App, file: TFile): MarkdownView[] {
+	const views: MarkdownView[] = [];
 	for (const leaf of app.workspace.getLeavesOfType("markdown")) {
 		const view = leaf.view;
-		if (view instanceof MarkdownView && view.file === file) return view.editor.lineCount();
+		if (view instanceof MarkdownView && view.file === file) views.push(view);
 	}
-	return 0;
+	return views;
+}
+
+/**
+ * Whether the note has properties to fold.
+ *
+ * A view asks for its folds right after it has been handed the note's text, so
+ * that text is checked first. The metadata cache can't be trusted here: a note
+ * created a moment ago, like today's daily note, isn't indexed yet when it opens.
+ */
+function hasFrontmatter(app: App, file: TFile, views: MarkdownView[]): boolean {
+	if (views.length > 0) return views.some((view) => getFrontMatterInfo(view.getViewData()).exists);
+	return app.metadataCache.getFileCache(file)?.frontmatterPosition !== undefined;
 }
 
 /**
@@ -49,11 +58,13 @@ export function patchFoldManager(app: App, enabled: () => boolean): () => void {
 
 	manager.load = function (file) {
 		const info = original.call(this, file);
-		if (!enabled() || !file || !hasFrontmatter(app, file)) return info;
+		if (!enabled() || !file) return info;
 		if (info?.folds.some((fold) => fold.from === 0)) return info;
+		const views = viewsOf(app, file);
+		if (!hasFrontmatter(app, file, views)) return info;
 		return {
 			folds: [PROPERTIES_FOLD, ...(info?.folds ?? [])],
-			lines: info?.lines ?? lineCount(app, file),
+			lines: info?.lines ?? views[0]?.editor.lineCount() ?? 0,
 		};
 	};
 
