@@ -11,6 +11,7 @@ import {FrequencyLinkSort} from "./suggest";
 import {feelingsHighlightPlugin} from "./feelings-highlight";
 import {toggleFeelingBraces} from "./feelings-braces";
 import {timestampLinesPlugin} from "./timestamp-lines";
+import {snippetEmbedShorthand} from "./snippet-embed";
 import {patchFoldManager} from "./fold-properties";
 import {dailyNotePathToDateKey, getDailyNotesConfig} from "./daily-notes";
 import {registerEmilyUriHandler} from "./uri";
@@ -55,6 +56,8 @@ export default class EmilyPlugin extends Plugin {
 				() => this.settings.timestampTwelveHour,
 			),
 		);
+
+		this.registerEditorExtension(snippetEmbedShorthand());
 
 		this.addRibbonIcon("line-chart", "Open Emily tracker", () => {
 			this.activateView();

@@ -139,6 +139,8 @@ Give an embed the alias `...` to show one line of its target that trails off, in
 ![[Some note#A heading|...]]
 ```
 
+Typing `!![[#^335ced]]` is a shortcut: it's rewritten to the alias form once the cursor leaves the brackets.
+
 A block shows its first line, a heading shows the first line under it, and a note shows its first line. The arrow at the end of the line opens the source. This is done with CSS on Obsidian's own embed, so it works in Live Preview and reading mode.
 
 ## API Documentation
