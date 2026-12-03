@@ -130,6 +130,17 @@ or `IMG_1234`. Links to it are updated.
   `Screenshot…`, `PXL_…`, bare numbers) that appear while you're editing the
   note that links them. Images arriving through sync are left alone.
 
+## Snippet embeds
+
+Give an embed the alias `...` to show one line of its target that trails off, instead of the whole thing:
+
+```md
+- [ ] ![[#^335ced|...]]
+![[Some note#A heading|...]]
+```
+
+A block shows its first line, a heading shows the first line under it, and a note shows its first line. The arrow at the end of the line opens the source. This is done with CSS on Obsidian's own embed, so it works in Live Preview and reading mode.
+
 ## API Documentation
 
 See https://docs.obsidian.md

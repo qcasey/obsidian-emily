@@ -1238,3 +1238,91 @@ body .cm-editor .cm-line .emily-timestamp[data-emily-12h]::after {
 	font-size: var(--font-ui-small);
 	box-shadow: var(--shadow-s);
 }
+
+/* Snippet embeds: ![[note#^block|...]] shows one line of the target that trails
+   off, instead of the whole thing. Obsidian puts the alias in `alt`, so this is
+   CSS only. The embed's wrappers stay blocks, because Obsidian's renderer fills
+   in nothing when they have no size; the flattening happens inside the first
+   block of the target, which becomes the one line that gets the ellipsis. */
+.markdown-embed:is([alt="..."], [alt="…"]) {
+	display: block;
+	position: relative;
+	margin: 0;
+	padding: 0 var(--size-4-6) 0 0;
+	border: 0;
+}
+
+/* Sharing a line with other text (a task, a sentence): take what's left of it */
+:is(.cm-line, p, li) > .markdown-embed:is([alt="..."], [alt="…"]) {
+	display: inline-block;
+	max-width: calc(100% - var(--emily-snippet-lead, 0px));
+	vertical-align: top;
+}
+
+/* After a bullet or checkbox, leave room for the space that follows it */
+:is(.HyperMD-list-line, li) > .markdown-embed:is([alt="..."], [alt="…"]),
+li > p > .markdown-embed:is([alt="..."], [alt="…"]) {
+	--emily-snippet-lead: 0.5em;
+}
+
+.markdown-embed:is([alt="..."], [alt="…"]) :is(.markdown-embed-content, .markdown-preview-view, .markdown-preview-sizer) {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	min-height: 0 !important; /* the sizer keeps its full height inline */
+	max-height: none;
+	overflow: hidden;
+}
+
+.markdown-embed:is([alt="..."], [alt="…"]) .markdown-preview-sizer > [class*="el-"] {
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.markdown-embed:is([alt="..."], [alt="…"]) .markdown-preview-sizer > [class*="el-"] * {
+	display: inline;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	font-size: inherit;
+	line-height: inherit;
+	white-space: nowrap;
+}
+
+.markdown-embed:is([alt="..."], [alt="…"]) :is(
+	.embed-title,
+	.mod-header,
+	.mod-frontmatter,
+	.collapse-indicator,
+	.list-bullet,
+	.copy-code-button,
+	br
+) {
+	display: none;
+}
+
+/* Only the first thing in the target: its first block, and that block's first item */
+.markdown-embed:is([alt="..."], [alt="…"]):not([data-type="heading"]) .markdown-preview-sizer > [class*="el-"]:not(.mod-frontmatter) ~ [class*="el-"],
+.markdown-embed:is([alt="..."], [alt="…"]) .markdown-preview-sizer :is(ul, ol) > li ~ li,
+.markdown-embed:is([alt="..."], [alt="…"]) .markdown-preview-sizer li > :is(ul, ol) {
+	display: none;
+}
+
+/* A heading target shows the first thing under the heading, not the heading */
+.markdown-embed[data-type="heading"]:is([alt="..."], [alt="…"]) .markdown-preview-sizer > .mod-header + [class*="el-h"],
+.markdown-embed[data-type="heading"]:is([alt="..."], [alt="…"]) .markdown-preview-sizer > .mod-header + [class*="el-h"] + [class*="el-"] ~ [class*="el-"] {
+	display: none;
+}
+
+/* The jump-to-source arrow sits at the end of the line */
+.markdown-embed:is([alt="..."], [alt="…"]) .markdown-embed-link {
+	position: absolute;
+	top: 0;
+	right: 0;
+	height: 100%;
+	align-items: center;
+}
