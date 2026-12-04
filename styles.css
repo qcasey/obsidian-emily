@@ -1326,3 +1326,34 @@ li > p > .markdown-embed:is([alt="..."], [alt="…"]) {
 	height: 100%;
 	align-items: center;
 }
+
+/* Ghost list items: a faded empty item above each list in notes with
+   `ghost-bullets: true`. Its marker is aligned with the first real item's in JS. */
+.markdown-source-view.mod-cm6 .cm-content > .emily-ghost-item {
+	display: flex;
+	align-items: center;
+	min-height: calc(var(--line-height-normal) * 1em);
+	opacity: 0.3;
+	cursor: text;
+	transition: opacity 120ms ease;
+}
+
+.markdown-source-view.mod-cm6 .cm-content > .emily-ghost-item:hover {
+	opacity: 0.55;
+}
+
+.emily-ghost-item .task-list-item-checkbox {
+	margin: 0;
+	pointer-events: none;
+}
+
+.emily-ghost-item .emily-ghost-dot {
+	width: var(--list-bullet-size, 5px);
+	height: var(--list-bullet-size, 5px);
+	border-radius: 50%;
+	background-color: var(--list-marker-color, var(--text-faint));
+}
+
+.emily-ghost-item .emily-ghost-number {
+	color: var(--list-marker-color, var(--text-faint));
+}
