@@ -1328,7 +1328,7 @@ li > p > .markdown-embed:is([alt="..."], [alt="…"]) {
 }
 
 /* Ghost list items: a faded empty item above each list in notes with
-   `ghost-bullets: true`. Its marker is aligned with the first real item's in JS. */
+   `Infinite Lists: true`. Its marker is aligned with the first real item's in JS. */
 .markdown-source-view.mod-cm6 .cm-content > .emily-ghost-item {
 	display: flex;
 	align-items: center;

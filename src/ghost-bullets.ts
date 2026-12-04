@@ -4,9 +4,10 @@ import type {Text} from "@codemirror/state";
 import {editorLivePreviewField} from "obsidian";
 
 /** Notes opt in with this property set to true. */
-export const GHOST_BULLETS_PROPERTY = "ghost-bullets";
+export const GHOST_BULLETS_PROPERTY = "Infinite Lists";
 
-const PROPERTY_RE = new RegExp(`^${GHOST_BULLETS_PROPERTY}:\\s*(true|yes)\\s*$`, "i");
+/** The key may be quoted; case is ignored so "infinite lists" works too. */
+const PROPERTY_RE = new RegExp(`^["']?${GHOST_BULLETS_PROPERTY}["']?:\\s*(true|yes)\\s*$`, "i");
 /** Indent, marker (`-`, `*`, `+`, `1.`, `1)`), an optional task box, then the item's text. */
 const LIST_ITEM_RE = /^(\s*)([-*+]|\d+[.)])(?:\s+\[.\])?(?:\s+(.*))?$/;
 const TASK_RE = /^\s*(?:[-*+]|\d+[.)])\s+\[.\]/;
@@ -129,7 +130,7 @@ function buildDecorations(state: EditorState): DecorationSet {
 }
 
 /**
- * In notes with `ghost-bullets: true`, shows a faded, empty item above the
+ * In notes with `Infinite Lists: true`, shows a faded, empty item above the
  * first item of every list, matching the list's marker and whether it holds
  * tasks. Tapping it adds a real item there with the cursor in it. Nothing is
  * written until then. Live Preview only.
