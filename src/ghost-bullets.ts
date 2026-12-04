@@ -1,6 +1,6 @@
 import {EditorView, Decoration, DecorationSet, WidgetType} from "@codemirror/view";
-import {EditorState, RangeSetBuilder, StateField} from "@codemirror/state";
-import type {Text} from "@codemirror/state";
+import {Annotation, ChangeSet, EditorState, RangeSetBuilder, StateField, Transaction} from "@codemirror/state";
+import type {Extension, Text, TransactionSpec} from "@codemirror/state";
 import {editorLivePreviewField} from "obsidian";
 
 /** Notes opt in with this property set to true. */
@@ -32,6 +32,55 @@ function bodyStartLine(doc: Text): number {
 	}
 	return doc.lines + 1;
 }
+
+/** Set on the transaction that turns an unused item back into a ghost. */
+const ghostReturned = Annotation.define<boolean>();
+
+/** Does this line hold a list item, and is anything typed after its marker? */
+function itemText(text: string): string | null {
+	const match = LIST_ITEM_RE.exec(text);
+	return match ? (match[3] ?? "").trim() : null;
+}
+
+/**
+ * The change that removes an empty item at the top of a list, so the list's
+ * ghost shows in its place again. `pos` is any position on the item's line and
+ * `head` is where the cursor is going: the item stays while the cursor is on it.
+ *
+ * Only an item a ghost could stand in for is removed: the first of its list,
+ * with a real item under it, in a note that has opted in.
+ */
+function returnToGhost(state: EditorState, pos: number, head: number | null): ChangeSet | null {
+	const doc = state.doc;
+	const line = doc.lineAt(pos);
+	if (head !== null && head >= line.from && head <= line.to) return null;
+	if (itemText(line.text) !== "") return null;
+	if (line.number > 1 && itemText(doc.line(line.number - 1).text) !== null) return null;
+	if (line.number === doc.lines || !itemText(doc.line(line.number + 1).text)) return null;
+	if (!state.field(editorLivePreviewField, false) || !optedIn(doc)) return null;
+	return state.changes({from: line.from, to: line.to + 1});
+}
+
+/** Neither making nor removing the item is something to undo; only what's typed into it is. */
+function returnSpec(changes: ChangeSet): TransactionSpec {
+	return {changes, annotations: [ghostReturned.of(true), Transaction.addToHistory.of(false)]};
+}
+
+/** When the cursor moves off an empty item at the top of a list, remove it again. */
+const returnOnLeave = EditorState.transactionFilter.of((tr) => {
+	if (tr.docChanged || !tr.selection || tr.annotation(ghostReturned)) return tr;
+	const changes = returnToGhost(tr.startState, tr.startState.selection.main.head, tr.newSelection.main.head);
+	if (!changes) return tr;
+	return [tr, {...returnSpec(changes), sequential: true}];
+});
+
+/** Leaving the editor altogether, such as for another note, counts as moving off it too. */
+const returnOnBlur = EditorView.domEventHandlers({
+	blur(_event, view) {
+		const changes = returnToGhost(view.state, view.state.selection.main.head, null);
+		if (changes) view.dispatch(returnSpec(changes));
+	},
+});
 
 class GhostItemWidget extends WidgetType {
 	constructor(
@@ -69,11 +118,18 @@ class GhostItemWidget extends WidgetType {
 		el.addEventListener("click", (e) => {
 			e.preventDefault();
 			e.stopPropagation();
-			const pos = view.posAtDOM(el);
+			let pos = view.posAtDOM(el);
+			// An unused item from another ghost goes back first
+			const previous = returnToGhost(view.state, view.state.selection.main.head, null);
+			if (previous) {
+				view.dispatch(returnSpec(previous));
+				pos = previous.mapPos(pos);
+			}
 			const prefix = this.prefix();
 			view.dispatch({
 				changes: {from: pos, insert: `${prefix}\n`},
 				selection: {anchor: pos + prefix.length},
+				annotations: Transaction.addToHistory.of(false),
 				userEvent: "input",
 			});
 			view.focus();
@@ -133,11 +189,12 @@ function buildDecorations(state: EditorState): DecorationSet {
  * In notes with `Infinite Lists: true`, shows a faded, empty item above the
  * first item of every list, matching the list's marker and whether it holds
  * tasks. Tapping it adds a real item there with the cursor in it. Nothing is
- * written until then. Live Preview only.
+ * written until then, and if the cursor leaves an empty item at the top of a
+ * list, the item is removed and the ghost shows again. Live Preview only.
  *
  * Block widgets can't come from a view plugin, so this is a state field.
  */
-export const ghostBulletsField = StateField.define<DecorationSet>({
+const ghostBulletsField = StateField.define<DecorationSet>({
 	create: buildDecorations,
 	update(decorations, tr) {
 		const modeChanged = tr.startState.field(editorLivePreviewField, false) !== tr.state.field(editorLivePreviewField, false);
@@ -146,3 +203,5 @@ export const ghostBulletsField = StateField.define<DecorationSet>({
 	},
 	provide: (field) => EditorView.decorations.from(field),
 });
+
+export const ghostBullets: Extension = [ghostBulletsField, returnOnLeave, returnOnBlur];
