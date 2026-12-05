@@ -24,6 +24,7 @@ import {ImageRenamer} from "./image-rename";
 import {QuickLogModal} from "./quick-log/modal";
 import {insertTimestampLink} from "./timestamp-insert";
 import {showCalloutStyleMenu} from "./callout-style";
+import {registerMenuFitting} from "./menu-position";
 import {NumberEntry} from "./number-entry";
 import {READY_CLASS, startupSnippetWriter, writeStartupSnippet} from "./startup-snippet";
 
@@ -63,6 +64,7 @@ export default class EmilyPlugin extends Plugin {
 		this.registerEditorExtension(snippetEmbedShorthand());
 		this.registerEditorExtension(ghostBullets);
 		this.registerEditorExtension(collapseCompleted);
+		registerMenuFitting(this);
 
 		this.addRibbonIcon("line-chart", "Open Emily tracker", () => {
 			this.activateView();
