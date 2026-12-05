@@ -81,6 +81,8 @@ export interface EmilySettings {
 	placeDedupeMinutes: number;
 	/** Days the places view shows, ending today (0 = all time). */
 	placesViewDays: number;
+	/** Text file a Shortcut appends places to while Obsidian is closed; imported into the daily notes, then emptied ("" = off). */
+	placesLogPath: string;
 	feelingsWheelZoom: number;
 	feelingsWheel3d: "off" | "opacity" | "size";
 	rolodexK: number;
@@ -148,6 +150,7 @@ export const DEFAULT_SETTINGS: EmilySettings = {
 	placeSnapMeters: 150,
 	placeDedupeMinutes: 30,
 	placesViewDays: 30,
+	placesLogPath: "",
 	feelingsWheelZoom: 50,
 	feelingsWheel3d: "off",
 	rolodexK: 40,

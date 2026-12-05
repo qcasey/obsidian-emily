@@ -99,6 +99,22 @@ export class EmilySettingTab extends PluginSettingTab {
 					this.plugin.settings.placeDedupeMinutes = isNaN(num) ? 0 : Math.max(0, num);
 					await this.plugin.saveSettings();
 				}));
+
+		new Setting(containerEl)
+			.setName("Import places from log file")
+			.setDesc(createFragment(f => {
+				f.appendText("A file a shortcut appends to without opening Obsidian, one place per line: ");
+				f.createEl("code", {text: "2026-12-05 14:02 | 34.05, -118.24 | Name"});
+				f.appendText(". Each line is filed under the places heading of its day's note, then removed from the file. Leave empty to turn off");
+			}))
+			.addText(text => text
+				.setPlaceholder("ZIndex/Places log.md")
+				.setValue(this.plugin.settings.placesLogPath)
+				.onChange(async (value) => {
+					this.plugin.settings.placesLogPath = value;
+					await this.plugin.saveSettings();
+					this.plugin.placeLog.schedule();
+				}));
 	}
 
 	private displayTodoist(containerEl: HTMLElement): void {

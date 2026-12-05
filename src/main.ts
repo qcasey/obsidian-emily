@@ -6,6 +6,7 @@ import {EmilySettingTab} from "./settings";
 import {TrackingView, VIEW_TYPE_EMILY} from "./view";
 import {JournalView, VIEW_TYPE_JOURNAL} from "./journal-view";
 import {PlacesView, VIEW_TYPE_PLACES} from "./places-view";
+import {PlaceLogImporter} from "./place-import";
 import {renderEmbed} from "./embed";
 import {DataService} from "./data-service";
 import {FrequencyLinkSort} from "./suggest";
@@ -34,6 +35,7 @@ export default class EmilyPlugin extends Plugin {
 	settings: EmilySettings;
 	todoist: TodoistService;
 	relativeTitles: RelativeTitles;
+	placeLog: PlaceLogImporter;
 	readonly numberEntry = new NumberEntry();
 	private journalRibbonEl: HTMLElement | null = null;
 	private originalDailyNotesCallback: (() => unknown) | null = null;
@@ -90,6 +92,13 @@ export default class EmilyPlugin extends Plugin {
 			name: "Open places",
 			icon: "map-pin",
 			callback: () => void this.activatePlacesView(),
+		});
+
+		this.addCommand({
+			id: "import-places-log",
+			name: "Import places from log file",
+			icon: "map-pin-plus",
+			callback: () => void this.placeLog.run(true),
 		});
 
 		this.addCommand({
@@ -215,6 +224,8 @@ export default class EmilyPlugin extends Plugin {
 
 		this.addSettingTab(new EmilySettingTab(this.app, this));
 		registerEmilyUriHandler(this);
+		this.placeLog = new PlaceLogImporter(this);
+		this.placeLog.register();
 		new GitignoreMenu(this).register();
 		this.relativeTitles = new RelativeTitles(this);
 		this.relativeTitles.register();
