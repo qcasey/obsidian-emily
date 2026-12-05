@@ -1358,3 +1358,9 @@ li > p > .markdown-embed:is([alt="..."], [alt="…"]) {
 .emily-ghost-item .emily-ghost-number {
 	color: var(--list-marker-color, var(--text-faint));
 }
+
+/* Callouts: the last paragraph's bottom margin stacked on the callout's padding,
+   leaving more room below the text than above the title. */
+.callout > .callout-content > :last-child {
+	margin-bottom: 0;
+}
