@@ -276,7 +276,7 @@ export class EmilySettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName("Frequency-sorted link suggest")
-			.setDesc("Show link suggestions sorted by usage frequency after inserting a timestamp")
+			.setDesc("In daily notes, sort link suggestions by how often each note is linked. Other notes keep Obsidian's order.")
 			.addToggle(toggle => toggle
 				.setValue(this.plugin.settings.frequencySuggestEnabled)
 				.onChange(async (value) => {

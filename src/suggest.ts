@@ -1,5 +1,6 @@
 import type {App, Editor} from "obsidian";
 import type EmilyPlugin from "./main";
+import {dailyNotePathToDateKey} from "./daily-notes";
 
 /** Text before the cursor on a log line, right after a freshly inserted link: `HH:MM [[link]]`. */
 const LOG_LINK_END_RE = /^\s*\d{1,2}:\d{2}\s+\[\[[^\]]+\]\]$/;
@@ -7,6 +8,8 @@ const LOG_LINK_END_RE = /^\s*\d{1,2}:\d{2}\s+\[\[[^\]]+\]\]$/;
 export class FrequencyLinkSort {
 	private frequencyCache = new Map<string, number>();
 	private patched = false;
+	/** Puts the native suggest's methods back as they were before patching. */
+	private restore: (() => void) | null = null;
 
 	constructor(
 		private app: App,
@@ -28,6 +31,19 @@ export class FrequencyLinkSort {
 
 		if (!nativeSuggest || !nativeSuggest.getSuggestions) return;
 
+		// Own properties are saved as they are, so restoring puts back exactly what was there
+		const hadOwn = {
+			getSuggestions: Object.prototype.hasOwnProperty.call(nativeSuggest, "getSuggestions"),
+			selectSuggestion: Object.prototype.hasOwnProperty.call(nativeSuggest, "selectSuggestion"),
+		};
+		const saved = {getSuggestions: nativeSuggest.getSuggestions, selectSuggestion: nativeSuggest.selectSuggestion};
+		this.restore = () => {
+			for (const key of ["getSuggestions", "selectSuggestion"] as const) {
+				if (hadOwn[key]) nativeSuggest[key] = saved[key];
+				else delete nativeSuggest[key];
+			}
+		};
+
 		const original = nativeSuggest.getSuggestions.bind(nativeSuggest);
 		const self = this;
 
@@ -35,6 +51,8 @@ export class FrequencyLinkSort {
 			const results = original(context);
 
 			if (!self.plugin.settings.frequencySuggestEnabled) return results;
+			// Elsewhere, Obsidian's own order (most recently opened first) is the useful one
+			if (!self.isDailyNoteContext(context)) return results;
 
 			const query = context?.query ?? "";
 			const isTimestamp = self.isTimestampContext(context);
@@ -49,6 +67,16 @@ export class FrequencyLinkSort {
 		this.patchSelectSuggestion(nativeSuggest);
 
 		this.patched = true;
+	}
+
+	/**
+	 * Undoes `patchNativeSuggest`. Without this, every plugin reload would wrap
+	 * the suggest again, leaving the old plugin's sorting running underneath.
+	 */
+	unpatch(): void {
+		this.restore?.();
+		this.restore = null;
+		this.patched = false;
 	}
 
 	/**
@@ -96,6 +124,13 @@ export class FrequencyLinkSort {
 		editor.setCursor({line: cursor.line, ch: cursor.ch + 1});
 	}
 
+	/** Is the link being typed in a daily note? */
+	private isDailyNoteContext(context: any): boolean {
+		const path = context?.file?.path;
+		if (typeof path !== "string") return false;
+		return dailyNotePathToDateKey(this.app, this.plugin.settings, path) !== null;
+	}
+
 	private isTimestampContext(context: any): boolean {
 		try {
 			const editor = context?.editor;
@@ -112,9 +147,10 @@ export class FrequencyLinkSort {
 	private sortByFrequency(items: any[], query: string, isTimestamp: boolean): any[] {
 		if (!items?.length) return items;
 
-		// No query — sort entirely by frequency
+		// No query — sort entirely by frequency. Sorted as a copy: Obsidian caches
+		// this list and hands the same array back to every note.
 		if (!query) {
-			return items.sort((a: any, b: any) => {
+			return [...items].sort((a: any, b: any) => {
 				return this.getFrequency(b) - this.getFrequency(a);
 			});
 		}

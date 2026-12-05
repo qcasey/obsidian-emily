@@ -196,6 +196,7 @@ export default class EmilyPlugin extends Plugin {
 
 		this.freqSort = new FrequencyLinkSort(this.app, this);
 		const freqSort = this.freqSort;
+		this.register(() => freqSort.unpatch());
 		// Patch after layout is ready so the native suggest is registered
 		this.app.workspace.onLayoutReady(() => {
 			freqSort.patchNativeSuggest();
