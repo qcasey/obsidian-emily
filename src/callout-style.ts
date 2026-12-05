@@ -1,21 +1,22 @@
 import {App, Editor, Menu} from "obsidian";
 import type {EditorView} from "@codemirror/view";
 
-/** Obsidian's built-in callout types, in the order its own docs list them. */
+/** Obsidian's built-in callout types. */
+/** Ordered to match the list menu, which follows the number row; the rest keep Obsidian's order. */
 const CALLOUTS: {type: string; icon: string}[] = [
+	{type: "example", icon: "list"},
+	{type: "danger", icon: "zap"},
+	{type: "tip", icon: "flame"},
+	{type: "success", icon: "check"},
+	{type: "quote", icon: "quote"},
+	{type: "warning", icon: "alert-triangle"},
+	{type: "question", icon: "help-circle"},
 	{type: "note", icon: "pencil"},
 	{type: "abstract", icon: "clipboard-list"},
 	{type: "info", icon: "info"},
 	{type: "todo", icon: "check-circle-2"},
-	{type: "tip", icon: "flame"},
-	{type: "success", icon: "check"},
-	{type: "question", icon: "help-circle"},
-	{type: "warning", icon: "alert-triangle"},
 	{type: "failure", icon: "x"},
-	{type: "danger", icon: "zap"},
 	{type: "bug", icon: "bug"},
-	{type: "example", icon: "list"},
-	{type: "quote", icon: "quote"},
 ];
 
 /**
@@ -55,6 +56,18 @@ const CALLOUT_HEADER_RE = /^(\s*>\s*\[!)([^\]]*)(\][+-]?)/;
 
 function capitalize(text: string): string {
 	return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** List markers in the order they sit on the keyboard's number row; any others follow. */
+const NUMBER_ROW_ORDER = "~!@$%&";
+
+function byNumberRow(callouts: ListCallout[]): ListCallout[] {
+	const rank = (c: ListCallout) => {
+		const i = NUMBER_ROW_ORDER.indexOf(c.char);
+		return i === -1 ? NUMBER_ROW_ORDER.length : i;
+	};
+	// Stable sort, so markers off the number row keep the plugin's order
+	return [...callouts].sort((a, b) => rank(a) - rank(b));
 }
 
 /** The markers the List Callouts plugin is set up with, custom ones included. */
@@ -157,7 +170,7 @@ export function showCalloutStyleMenu(app: App, editor: Editor) {
 	const listPrefix = LIST_PREFIX_RE.exec(editor.getLine(cursor.line));
 
 	if (listPrefix) {
-		const callouts = listCallouts(app);
+		const callouts = byNumberRow(listCallouts(app));
 		const chars = callouts.map((c) => c.char);
 		const prefixLength = listPrefix[1]!.length;
 		for (const callout of callouts) {
