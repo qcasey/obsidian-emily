@@ -1348,6 +1348,7 @@ li > p > .markdown-embed:is([alt="..."], [alt="…"]) {
 }
 
 .emily-ghost-item .emily-ghost-dot {
+	flex-shrink: 0;
 	width: var(--list-bullet-size, 5px);
 	height: var(--list-bullet-size, 5px);
 	border-radius: 50%;

@@ -148,10 +148,26 @@ class GhostItemWidget extends WidgetType {
 function alignToNextItem(el: HTMLElement) {
 	const line = el.nextElementSibling;
 	if (!(line instanceof HTMLElement)) return;
-	const marker = line.querySelector<HTMLElement>(".task-list-item-checkbox, .list-bullet, .cm-formatting-list");
-	if (!marker) return;
-	const offset = marker.getBoundingClientRect().left - el.getBoundingClientRect().left;
-	if (offset > 0) el.style.paddingInlineStart = `${offset}px`;
+	// The bullet itself, not the formatting span around it, which starts at the indent
+	const marker = line.querySelector<HTMLElement>(".list-bullet")
+		?? line.querySelector<HTMLElement>(".task-list-item-checkbox")
+		?? line.querySelector<HTMLElement>(".cm-formatting-list");
+	const ghost = el.firstElementChild;
+	if (!marker || !(ghost instanceof HTMLElement)) return;
+	const markerBox = marker.getBoundingClientRect();
+	// The ghost's width is taken from the real marker rather than measured: the
+	// plugin's stylesheet can load after this runs, leaving the ghost unsized.
+	let width = markerBox.width;
+	if (marker.classList.contains("list-bullet")) {
+		// Obsidian draws the bullet's dot as ::after; copy its size so the two match
+		const dot = getComputedStyle(marker, "::after");
+		width = parseFloat(dot.width) || 5;
+		ghost.style.width = `${width}px`;
+		ghost.style.height = `${parseFloat(dot.height) || width}px`;
+	}
+	// Center on the marker, since the dot sits in the middle of the bullet's box
+	const offset = markerBox.left + markerBox.width / 2 - width / 2 - el.getBoundingClientRect().left;
+	el.style.paddingInlineStart = `${Math.max(0, offset)}px`;
 }
 
 function buildDecorations(state: EditorState): DecorationSet {
