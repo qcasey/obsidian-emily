@@ -65,6 +65,8 @@ export interface EmilySettings {
 	/** Leave a blank line before an inserted timestamp instead of just starting a new line. */
 	insertBlankLine: boolean;
 	narrationInheritMinutes: number;
+	/** Hour (0–23) a tracking day starts at: entries logged before it count toward the previous day. */
+	dayStartHour: number;
 	frequencySuggestEnabled: boolean;
 	/** After picking a `[[link]]` suggestion on a log line (`HH:MM [[link]]`), insert a space so the value can be typed right away. */
 	spaceAfterLogLink: boolean;
@@ -133,6 +135,7 @@ export const DEFAULT_SETTINGS: EmilySettings = {
 	insertBetweenBraces: true,
 	insertBlankLine: false,
 	narrationInheritMinutes: 0,
+	dayStartHour: 4,
 	frequencySuggestEnabled: true,
 	spaceAfterLogLink: true,
 	defaultEnabledGroup: "mood",

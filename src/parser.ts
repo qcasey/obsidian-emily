@@ -7,6 +7,7 @@ export function parseLogEntries(
 	date: string,
 	sourceFile: string,
 	logHeading: string,
+	dayStartHour = 0,
 ): TrackingEntry[] {
 	const lines = content.split("\n");
 	const entries: TrackingEntry[] = [];
@@ -39,7 +40,9 @@ export function parseLogEntries(
 		const timestamp = new Date(year as number, (month as number) - 1, day, hours, minutes).getTime();
 
 		entries.push({
-			date,
+			// Before the day starts (e.g. 01:00 with a 4am start) counts toward the previous day.
+			// The timestamp stays the real clock time.
+			date: (hours as number) < dayStartHour ? previousDateKey(date) : date,
 			time: time as string,
 			timestamp,
 			topic: topic as string,
@@ -50,6 +53,13 @@ export function parseLogEntries(
 	}
 
 	return entries;
+}
+
+function previousDateKey(date: string): string {
+	const [year, month, day] = date.split("-").map(Number);
+	const d = new Date(year as number, (month as number) - 1, (day as number) - 1);
+	const y = String(d.getFullYear()).padStart(4, "0");
+	return `${y}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 function escapeRegex(str: string): string {

@@ -29,7 +29,7 @@ export async function recentTopics(app: App, settings: EmilySettings): Promise<R
 		const file = getDailyNoteFile(app, settings, date);
 		if (!file) continue;
 		const content = await app.vault.cachedRead(file);
-		const entries = parseLogEntries(content, date.format("YYYY-MM-DD"), file.path, settings.logSectionHeading);
+		const entries = parseLogEntries(content, date.format("YYYY-MM-DD"), file.path, settings.logSectionHeading, settings.dayStartHour);
 		for (const entry of entries) {
 			const topic = byName.get(entry.topic);
 			if (topic) {

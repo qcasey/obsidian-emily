@@ -3,6 +3,7 @@ import type {DateRange, EmilySettings, ResolvedTopic, TopicConfig, TrackingEntry
 import {DEFAULT_SCALE_MAX, hashTopicColor} from "./types";
 import {parseLogEntries} from "./parser";
 import {getDailyNotesConfig} from "./daily-notes";
+import {formatDateKey} from "./chart-state";
 
 export class DataService {
 	constructor(
@@ -61,6 +62,13 @@ export class DataService {
 		const {folder, format} = getDailyNotesConfig(this.app, this.settings);
 		const allFiles = this.app.vault.getMarkdownFiles();
 		const entries: TrackingEntry[] = [];
+		const dayStartHour = this.settings.dayStartHour;
+		// The note after the range's last day can hold entries from before the day start that count toward it
+		const lastFileDate = range && dayStartHour > 0
+			? new Date(range.end.getTime() + 86_400_000)
+			: range?.end;
+		const startKey = range ? formatDateKey(range.start) : "";
+		const endKey = range ? formatDateKey(range.end) : "";
 
 		for (const file of allFiles) {
 			// Get the path relative to the daily notes folder (without .md extension)
@@ -75,15 +83,18 @@ export class DataService {
 			const parsed = moment(datePart, format, true);
 			if (!parsed.isValid()) continue;
 
-			if (range) {
+			if (range && lastFileDate) {
 				const fileDate = parsed.toDate();
-				if (fileDate < range.start || fileDate > range.end) continue;
+				if (fileDate < range.start || fileDate > lastFileDate) continue;
 			}
 
 			const content = await this.app.vault.cachedRead(file);
 			const dateStr = parsed.format("YYYY-MM-DD");
-			const fileEntries = parseLogEntries(content, dateStr, file.path, this.settings.logSectionHeading);
-			entries.push(...fileEntries);
+			const fileEntries = parseLogEntries(content, dateStr, file.path, this.settings.logSectionHeading, dayStartHour);
+			for (const entry of fileEntries) {
+				if (range && (entry.date < startKey || entry.date > endKey)) continue;
+				entries.push(entry);
+			}
 		}
 
 		return entries.sort((a, b) => a.timestamp - b.timestamp);

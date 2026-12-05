@@ -450,6 +450,19 @@ export class EmilySettingTab extends PluginSettingTab {
 					await this.plugin.saveSettings();
 				}));
 
+		const hours: Record<string, string> = {"0": "Midnight"};
+		for (let h = 1; h <= 6; h++) hours[String(h)] = `${h}am`;
+		new Setting(containerEl)
+			.setName("Day starts at")
+			.setDesc("Entries logged before this hour count toward the previous day, so a 1am entry belongs to the night before. Entries stay in the note they were written in.")
+			.addDropdown(drop => drop
+				.addOptions(hours)
+				.setValue(String(this.plugin.settings.dayStartHour))
+				.onChange(async (value) => {
+					this.plugin.settings.dayStartHour = Number(value);
+					await this.plugin.saveSettings();
+				}));
+
 		new Setting(containerEl)
 			.setName("Narration inherit window")
 			.setDesc("Entries without narration inherit from the nearest entry within this many minutes (0 = disabled)")
