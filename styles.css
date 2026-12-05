@@ -1364,3 +1364,8 @@ li > p > .markdown-embed:is([alt="..."], [alt="…"]) {
 .callout > .callout-content > :last-child {
 	margin-bottom: 0;
 }
+
+/* A sample callout the callout style menu reads theme colors from. */
+.callout.emily-callout-probe {
+	display: none;
+}

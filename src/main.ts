@@ -22,6 +22,7 @@ import {RelativeTitles} from "./relative-title";
 import {ImageRenamer} from "./image-rename";
 import {QuickLogModal} from "./quick-log/modal";
 import {insertTimestampLink} from "./timestamp-insert";
+import {showCalloutStyleMenu} from "./callout-style";
 import {NumberEntry} from "./number-entry";
 import {READY_CLASS, startupSnippetWriter, writeStartupSnippet} from "./startup-snippet";
 
@@ -118,6 +119,13 @@ export default class EmilyPlugin extends Plugin {
 				if (toggleFeelingBraces(editor)) return;
 				void this.openFeelingsWheel(editor);
 			},
+		});
+
+		this.addCommand({
+			id: "set-callout-style",
+			name: "Set callout style",
+			icon: "quote",
+			editorCallback: (editor: Editor) => showCalloutStyleMenu(this.app, editor),
 		});
 
 		this.addCommand({
