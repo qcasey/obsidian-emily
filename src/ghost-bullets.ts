@@ -2,35 +2,14 @@ import {EditorView, Decoration, DecorationSet, WidgetType} from "@codemirror/vie
 import {Annotation, ChangeSet, EditorState, RangeSetBuilder, StateField, Transaction} from "@codemirror/state";
 import type {Extension, Text, TransactionSpec} from "@codemirror/state";
 import {editorLivePreviewField} from "obsidian";
+import {FENCE_RE, LIST_ITEM_RE, TASK_RE, bodyStartLine, frontmatterValue} from "./note-text";
 
 /** Notes opt in with this property set to true. */
 export const GHOST_BULLETS_PROPERTY = "Infinite Lists";
 
-/** The key may be quoted; case is ignored so "infinite lists" works too. */
-const PROPERTY_RE = new RegExp(`^["']?${GHOST_BULLETS_PROPERTY}["']?:\\s*(true|yes)\\s*$`, "i");
-/** Indent, marker (`-`, `*`, `+`, `1.`, `1)`), an optional task box, then the item's text. */
-const LIST_ITEM_RE = /^(\s*)([-*+]|\d+[.)])(?:\s+\[.\])?(?:\s+(.*))?$/;
-const TASK_RE = /^\s*(?:[-*+]|\d+[.)])\s+\[.\]/;
-const FENCE_RE = /^\s*(```|~~~)/;
-
-/** Does the frontmatter set the opt-in property? Read from the text so it reacts as it's typed. */
+/** Does the frontmatter turn ghosts on? */
 function optedIn(doc: Text): boolean {
-	if (doc.lines < 2 || doc.line(1).text.trim() !== "---") return false;
-	for (let n = 2; n <= doc.lines; n++) {
-		const text = doc.line(n).text;
-		if (text.trim() === "---") return false;
-		if (PROPERTY_RE.test(text)) return true;
-	}
-	return false;
-}
-
-/** Skip past the frontmatter so its YAML lists aren't mistaken for markdown ones. */
-function bodyStartLine(doc: Text): number {
-	if (doc.line(1).text.trim() !== "---") return 1;
-	for (let n = 2; n <= doc.lines; n++) {
-		if (doc.line(n).text.trim() === "---") return n + 1;
-	}
-	return doc.lines + 1;
+	return /^(true|yes)$/i.test(frontmatterValue(doc, GHOST_BULLETS_PROPERTY) ?? "");
 }
 
 /** Set on the transaction that turns an unused item back into a ghost. */

@@ -1369,3 +1369,26 @@ li > p > .markdown-embed:is([alt="..."], [alt="…"]) {
 .callout.emily-callout-probe {
 	display: none;
 }
+
+/* Collapsed completed tasks: the row standing in for them, and the one that
+   hides them again once expanded. Aligned with the list's markers in JS. */
+.markdown-source-view.mod-cm6 .cm-content > .emily-fold-row {
+	display: flex;
+	align-items: center;
+	min-height: calc(var(--line-height-normal) * 1em);
+	color: var(--text-faint);
+	font-size: var(--font-ui-small);
+	cursor: pointer;
+}
+
+.markdown-source-view.mod-cm6 .cm-content > .emily-fold-row:hover {
+	color: var(--text-muted);
+}
+
+.emily-fold-row .emily-fold-label::before {
+	content: "▸ ";
+}
+
+.emily-fold-row.is-expanded .emily-fold-label::before {
+	content: "▾ ";
+}

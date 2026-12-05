@@ -13,6 +13,7 @@ import {toggleFeelingBraces} from "./feelings-braces";
 import {timestampLinesPlugin} from "./timestamp-lines";
 import {snippetEmbedShorthand} from "./snippet-embed";
 import {ghostBullets} from "./ghost-bullets";
+import {collapseCompleted} from "./collapse-completed";
 import {patchFoldManager} from "./fold-properties";
 import {dailyNotePathToDateKey, getDailyNotesConfig} from "./daily-notes";
 import {registerEmilyUriHandler} from "./uri";
@@ -61,6 +62,7 @@ export default class EmilyPlugin extends Plugin {
 
 		this.registerEditorExtension(snippetEmbedShorthand());
 		this.registerEditorExtension(ghostBullets);
+		this.registerEditorExtension(collapseCompleted);
 
 		this.addRibbonIcon("line-chart", "Open Emily tracker", () => {
 			this.activateView();
