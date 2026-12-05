@@ -155,7 +155,7 @@ export async function ensureParentFolders(app: App, path: string): Promise<void>
 	}
 }
 
-function applyTemplate(raw: string, date: Moment, format: string): string {
+export function applyTemplate(raw: string, date: Moment, format: string): string {
 	const filename = date.format(format).split("/").pop() ?? "";
 	const now = moment();
 

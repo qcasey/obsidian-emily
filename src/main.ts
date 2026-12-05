@@ -17,6 +17,7 @@ import {collapseCompleted} from "./collapse-completed";
 import {patchFoldManager} from "./fold-properties";
 import {dailyNotePathToDateKey, getDailyNotesConfig} from "./daily-notes";
 import {registerEmilyUriHandler} from "./uri";
+import {registerDailyPlaceholderFill} from "./fill-daily-placeholders";
 import {TodoistService} from "./todoist/service";
 import {GitignoreMenu} from "./gitignore";
 import {RelativeTitles} from "./relative-title";
@@ -205,6 +206,7 @@ export default class EmilyPlugin extends Plugin {
 		this.relativeTitles = new RelativeTitles(this);
 		this.relativeTitles.register();
 		new ImageRenamer(this).register();
+		registerDailyPlaceholderFill(this);
 
 		this.freqSort = new FrequencyLinkSort(this.app, this);
 		const freqSort = this.freqSort;
