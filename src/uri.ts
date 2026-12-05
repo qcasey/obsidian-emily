@@ -1,8 +1,10 @@
 import {MarkdownView, Notice, TFile, moment, normalizePath} from "obsidian";
 import type {App, EditorPosition, ObsidianProtocolData} from "obsidian";
 import type EmilyPlugin from "./main";
-import {createDailyNote} from "./daily-notes";
-import {createPlaceNote, findNearestPlace, parseLatLng} from "./places";
+import {createDailyNote, dailyNotePathToDateKey} from "./daily-notes";
+import {parseLatLng} from "./places";
+import {describePlace, findRecentVisit, resolvePlace} from "./place-log";
+import {appendUnderHeading, findSection, parseHeadingParam} from "./section";
 
 /** Delays (ms) at which the editor is focused and the cursor re-asserted. */
 const FOCUS_RETRY_DELAYS = [0, 100, 300, 700, 1500];
@@ -24,6 +26,10 @@ const FOCUS_RETRY_DELAYS = [0, 100, 300, 700, 1500];
  *                     heading of the same or higher level; text goes after its
  *                     last non-blank line so a trailing blank line is kept. A
  *                     heading that isn't in the note is created at the end.
+ * - `silent=true`     write to the note without opening it, showing only a
+ *                     notice. For automations (e.g. a CarPlay disconnect) where
+ *                     a note opening with the keyboard up gets in the way. iOS
+ *                     still brings Obsidian to the front to handle the link.
  * - `wheel=true`      open the feelings wheel once the cursor is in place, so
  *                     the emotions land at the end of the line just appended
  *                     (the editor is focused when the wheel closes instead of
@@ -46,7 +52,8 @@ const FOCUS_RETRY_DELAYS = [0, 100, 300, 700, 1500];
  * Ralph's becomes Ralph's). Otherwise a new place note is created with the
  * coordinates. Either way `HH:MM [[Place]]` is appended under `heading`,
  * which defaults to the places heading setting, with `data` after the link
- * if given.
+ * if given. If the last place logged in the note is the same one, within the
+ * duplicate window setting, nothing is appended.
  */
 export function registerEmilyUriHandler(plugin: EmilyPlugin): void {
 	plugin.registerObsidianProtocolHandler("emily", (params) => {
@@ -72,25 +79,47 @@ async function handle(plugin: EmilyPlugin, params: ObsidianProtocolData): Promis
 		return;
 	}
 
+	const mode = params.mode ?? "append";
+	let data = params.data ?? "";
+	let headingParam = params.heading;
+	let placeMessage: string | null = null;
+	const point = parseLatLng(params.coordinates);
+	if (point && mode === "append") {
+		headingParam ??= settings.placesHeading;
+		const resolved = await resolvePlace(plugin, params.place ?? "", point);
+		const now = new Date();
+		const noteDate = dailyNotePathToDateKey(app, settings, file.path) ?? moment().format("YYYY-MM-DD");
+		const headingText = parseHeadingParam(headingParam)?.text ?? "";
+		const recent = findRecentVisit(await app.vault.read(file), noteDate, headingText, resolved.file.basename, now, settings.placeDedupeMinutes);
+		if (recent) {
+			placeMessage = `Emily: already logged ${resolved.file.basename} at ${recent.time}`;
+			data = "";
+		} else {
+			placeMessage = describePlace(resolved);
+			data = `${timestampNow(now)} [[${resolved.file.basename}]]${data ? ` ${data}` : ""}`;
+		}
+	}
+
+	if (isTrue(params.silent)) {
+		if (mode === "append" && data) {
+			const heading = parseHeadingParam(headingParam);
+			await app.vault.process(file, (content) => appendUnderHeading(content, heading, data, settings.insertBlankLine));
+		}
+		new Notice(placeMessage ?? (data ? `Emily: added to ${file.basename}` : `Emily: nothing to add to ${file.basename}`));
+		return;
+	}
+	if (placeMessage) new Notice(placeMessage);
+
 	const leaf = app.workspace.getLeaf(false);
 	await leaf.openFile(file, {active: true, state: {mode: "source"}});
 	const view = leaf.view instanceof MarkdownView ? leaf.view : app.workspace.getActiveViewOfType(MarkdownView);
 	if (!view) return;
 
 	const editor = view.editor;
-	const mode = params.mode ?? "append";
-	let data = params.data ?? "";
-	let headingParam = params.heading;
-	const point = parseLatLng(params.coordinates);
-	if (point) {
-		const placeFile = await resolvePlace(plugin, params.place ?? "", point);
-		data = `${timestampNow()} [[${placeFile.basename}]]${data ? ` ${data}` : ""}`;
-		headingParam ??= settings.placesHeading;
-	}
 	let target: EditorPosition;
 	if (mode === "append" && data) {
 		const heading = parseHeadingParam(headingParam);
-		const anchor = heading ? findSectionEnd(editor, heading) : null;
+		const anchor = heading ? findSection(editor, heading.text)?.end ?? null : null;
 		if (heading && !anchor) {
 			// Section missing: create it at the end, then append beneath it
 			appendAt(editor, editor.lastLine(), settings.insertBlankLine, `${"#".repeat(heading.level)} ${heading.text}`);
@@ -121,76 +150,8 @@ function isTrue(value: string | undefined): boolean {
 	return v === "" || v === "true" || v === "1" || v === "yes";
 }
 
-/**
- * The place note to log for a fix at `point`: a known note within the snap
- * radius wins over the reported name, otherwise a note named `name` is created.
- */
-async function resolvePlace(plugin: EmilyPlugin, name: string, point: {lat: number; lng: number}): Promise<TFile> {
-	const {app, settings} = plugin;
-	const match = findNearestPlace(app, settings, point);
-	if (match) {
-		if (name && name !== match.file.basename) {
-			new Notice(`Emily: logged ${match.file.basename} (${Math.round(match.distance)} m away) instead of ${name}`);
-		}
-		return match.file;
-	}
-	const file = await createPlaceNote(app, settings, name, point);
-	new Notice(`Emily: new place ${file.basename}`);
-	return file;
-}
-
-function timestampNow(): string {
-	const now = new Date();
+function timestampNow(now: Date): string {
 	return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-}
-
-interface HeadingSpec {
-	text: string;
-	/** 1-6; used only when the heading has to be created */
-	level: number;
-}
-
-/** `"# Locations"` → `{text: "Locations", level: 1}`; `"Locations"` → level 1 too. */
-function parseHeadingParam(raw: string | undefined): HeadingSpec | null {
-	if (!raw) return null;
-	const m = /^\s*(#{0,6})\s*(.*?)\s*$/.exec(raw);
-	const text = m?.[2] ?? "";
-	if (!text) return null;
-	return {text, level: Math.max(1, m?.[1]?.length ?? 0)};
-}
-
-const HEADING_RE = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
-
-/**
- * Line number of the last non-blank line in the section under `heading`, or
- * the heading line itself when the section is empty. `null` if the heading
- * isn't in the note. Headings inside fenced code blocks are ignored.
- */
-function findSectionEnd(editor: MarkdownView["editor"], heading: HeadingSpec): number | null {
-	const want = heading.text.toLowerCase();
-	let inFence = false;
-	let level = 0;
-	let end: number | null = null;
-	for (let i = 0; i <= editor.lastLine(); i++) {
-		const text = editor.getLine(i);
-		if (/^\s*(```|~~~)/.test(text)) inFence = !inFence;
-		if (inFence) {
-			if (end !== null) end = i;
-			continue;
-		}
-		const m = HEADING_RE.exec(text);
-		if (m) {
-			const thisLevel = m[1]!.length;
-			if (end !== null && thisLevel <= level) return end;
-			if (end === null && m[2]!.toLowerCase() === want) {
-				level = thisLevel;
-				end = i;
-			}
-			continue;
-		}
-		if (end !== null && text.trim() !== "") end = i;
-	}
-	return end;
 }
 
 /**

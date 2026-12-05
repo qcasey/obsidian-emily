@@ -1392,3 +1392,183 @@ li > p > .markdown-embed:is([alt="..."], [alt="…"]) {
 .emily-fold-row.is-expanded .emily-fold-label::before {
 	content: "▾ ";
 }
+
+/* ── Places view ── */
+
+.emily-places-body {
+	max-width: 720px;
+}
+
+.emily-places-body > * + * {
+	margin-top: var(--size-4-8);
+}
+
+.emily-places-empty {
+	color: var(--text-muted);
+	padding: var(--size-4-4) 0;
+}
+
+.emily-places-empty code {
+	font-size: var(--font-ui-smaller);
+	overflow-wrap: anywhere;
+}
+
+.emily-places-metrics {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-2) var(--size-4-8);
+}
+
+.emily-places-view a.emily-places-name,
+.emily-places-view a.emily-places-day-label,
+.emily-places-view a.emily-places-chip {
+	color: var(--text-normal);
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.emily-places-view a.emily-places-name:hover,
+.emily-places-view a.emily-places-day-label:hover {
+	color: var(--text-accent);
+}
+
+/* Top places: a faint bar behind each row, as long as its share of the busiest place */
+.emily-places-top {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.emily-places-top-row {
+	position: relative;
+	display: flex;
+	align-items: baseline;
+	gap: var(--size-4-3);
+	padding: var(--size-2-2) var(--size-4-2);
+	border-radius: var(--radius-s);
+	overflow: hidden;
+	font-size: var(--font-ui-small);
+}
+
+.emily-places-bar {
+	position: absolute;
+	inset: 0 auto 0 0;
+	opacity: 0.16;
+	pointer-events: none;
+}
+
+.emily-places-top-row .emily-places-name {
+	position: relative;
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.emily-places-count,
+.emily-places-last {
+	position: relative;
+	flex-shrink: 0;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	font-variant-numeric: tabular-nums;
+}
+
+.emily-places-last {
+	min-width: 5.5em;
+	text-align: right;
+}
+
+.emily-places-more {
+	margin-top: var(--size-4-1);
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+}
+
+/* Day of week: one row per top place, one cell per weekday */
+.emily-places-weekdays {
+	display: grid;
+	grid-template-columns: minmax(6em, 14em) repeat(7, minmax(14px, 28px));
+	justify-content: start;
+	gap: 3px;
+	align-items: center;
+	font-size: var(--font-ui-small);
+}
+
+.emily-places-weekdays .emily-places-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	padding-right: var(--size-4-2);
+}
+
+.emily-places-weekday-head {
+	text-align: center;
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+}
+
+.emily-places-weekday-cell {
+	aspect-ratio: 1;
+	border-radius: 3px;
+	background: var(--emily-fill);
+}
+
+/* Days: newest first, each day's stops as chips in order */
+.emily-places-days {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+}
+
+.emily-places-day {
+	display: grid;
+	grid-template-columns: 6.5em minmax(0, 1fr);
+	gap: var(--size-4-3);
+	align-items: baseline;
+}
+
+@container emily (max-width: 420px) {
+	.emily-places-day {
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--size-2-2);
+	}
+}
+
+.emily-places-day-label {
+	font-size: var(--font-ui-small);
+	font-weight: var(--font-semibold);
+}
+
+.emily-places-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-2-2);
+}
+
+.emily-places-view a.emily-places-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 1px var(--size-4-2);
+	border-radius: 999px;
+	background: var(--emily-fill);
+	font-size: var(--font-ui-smaller);
+}
+
+.emily-places-view a.emily-places-chip:hover {
+	background: color-mix(in srgb, var(--text-normal) 14%, transparent);
+}
+
+.emily-places-chip-dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	flex-shrink: 0;
+}
+
+.emily-places-chip-time {
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+}

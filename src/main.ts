@@ -5,6 +5,7 @@ import type {EmilySettings} from "./types";
 import {EmilySettingTab} from "./settings";
 import {TrackingView, VIEW_TYPE_EMILY} from "./view";
 import {JournalView, VIEW_TYPE_JOURNAL} from "./journal-view";
+import {PlacesView, VIEW_TYPE_PLACES} from "./places-view";
 import {renderEmbed} from "./embed";
 import {DataService} from "./data-service";
 import {FrequencyLinkSort} from "./suggest";
@@ -51,6 +52,7 @@ export default class EmilyPlugin extends Plugin {
 
 		this.registerView(VIEW_TYPE_EMILY, (leaf) => new TrackingView(leaf, this));
 		this.registerView(VIEW_TYPE_JOURNAL, (leaf) => new JournalView(leaf, this));
+		this.registerView(VIEW_TYPE_PLACES, (leaf) => new PlacesView(leaf, this));
 
 		this.registerEditorExtension(
 			feelingsHighlightPlugin(() => this.settings.feelingsHighlight),
@@ -71,12 +73,23 @@ export default class EmilyPlugin extends Plugin {
 			this.activateView();
 		});
 
+		this.addRibbonIcon("map-pin", "Open places", () => {
+			void this.activatePlacesView();
+		});
+
 		this.updateJournalRibbon();
 
 		this.addCommand({
 			id: "open-tracking-chart",
 			name: "Open tracking chart",
 			callback: () => this.activateView(),
+		});
+
+		this.addCommand({
+			id: "open-places",
+			name: "Open places",
+			icon: "map-pin",
+			callback: () => void this.activatePlacesView(),
 		});
 
 		this.addCommand({
@@ -415,6 +428,17 @@ export default class EmilyPlugin extends Plugin {
 
 		const leaf = this.app.workspace.getLeaf("tab");
 		await leaf.setViewState({type: VIEW_TYPE_JOURNAL, active: true});
+		await this.app.workspace.revealLeaf(leaf);
+	}
+
+	async activatePlacesView() {
+		const existing = this.app.workspace.getLeavesOfType(VIEW_TYPE_PLACES)[0];
+		if (existing) {
+			await this.app.workspace.revealLeaf(existing);
+			return;
+		}
+		const leaf = this.app.workspace.getLeaf("tab");
+		await leaf.setViewState({type: VIEW_TYPE_PLACES, active: true});
 		await this.app.workspace.revealLeaf(leaf);
 	}
 

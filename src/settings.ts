@@ -87,6 +87,18 @@ export class EmilySettingTab extends PluginSettingTab {
 					this.plugin.settings.placeSnapMeters = isNaN(num) ? 0 : Math.max(0, num);
 					await this.plugin.saveSettings();
 				}));
+
+		new Setting(containerEl)
+			.setName("Duplicate window")
+			.setDesc("Skip logging a place if it was already the last place logged today, within this many minutes. Catches CarPlay disconnecting and reconnecting at the same stop (0 = always log)")
+			.addText(text => text
+				.setPlaceholder("30")
+				.setValue(String(this.plugin.settings.placeDedupeMinutes))
+				.onChange(async (value) => {
+					const num = parseInt(value, 10);
+					this.plugin.settings.placeDedupeMinutes = isNaN(num) ? 0 : Math.max(0, num);
+					await this.plugin.saveSettings();
+				}));
 	}
 
 	private displayTodoist(containerEl: HTMLElement): void {

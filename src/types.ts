@@ -77,6 +77,10 @@ export interface EmilySettings {
 	placesHeading: string;
 	/** A logged place within this many meters of a known place note is treated as that place. */
 	placeSnapMeters: number;
+	/** Don't log a place again if it was the last one logged in the note, within this many minutes (0 = always log). */
+	placeDedupeMinutes: number;
+	/** Days the places view shows, ending today (0 = all time). */
+	placesViewDays: number;
 	feelingsWheelZoom: number;
 	feelingsWheel3d: "off" | "opacity" | "size";
 	rolodexK: number;
@@ -142,6 +146,8 @@ export const DEFAULT_SETTINGS: EmilySettings = {
 	placesFolder: "Locations",
 	placesHeading: "Locations",
 	placeSnapMeters: 150,
+	placeDedupeMinutes: 30,
+	placesViewDays: 30,
 	feelingsWheelZoom: 50,
 	feelingsWheel3d: "off",
 	rolodexK: 40,
