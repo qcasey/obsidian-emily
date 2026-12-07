@@ -7,7 +7,9 @@ import type {Editor} from "obsidian";
  * While a value is being typed, a hidden input with `inputmode="decimal"`
  * takes focus, which brings up the phone's dial-pad style number pad, and
  * forwards each keystroke into the note. That pad has no space or return
- * key, so a small Done pill sits beside the cursor: it adds the space and
+ * key, so a Done button takes over: docked full width on top of the
+ * keyboard, where the editing toolbar sits, or a pill beside the cursor when
+ * there's no on-screen keyboard (a hardware one, say). It adds the space and
  * hands focus back to the editor, and the normal keyboard with it. Tapping
  * the note, or (on keyboards that have them) typing a space or letter,
  * Enter, an arrow key or Escape, does the same. Focus moves between the two
@@ -21,6 +23,13 @@ const ARM_TTL_MS = 2 * 60_000;
 const SENTINEL = "0";
 const NUMBER_CHAR = /^[0-9.,-]$/;
 const LOG_LINK_END = /^\s*\d{1,2}:\d{2}\s+\[\[[^\]]+\]\] ?$/;
+/** Taller than this, `--keyboard-height` is an on-screen keyboard rather than a hardware keyboard's shortcut bar. */
+const MIN_KEYBOARD_PX = 120;
+
+/** Height of the on-screen keyboard, as Obsidian mobile reports it to CSS. */
+function keyboardHeight(): number {
+	return parseFloat(getComputedStyle(document.body).getPropertyValue("--keyboard-height")) || 0;
+}
 
 export class NumberEntry {
 	private armed: {editor: Editor; line: number; at: number} | null = null;
@@ -75,6 +84,15 @@ export class NumberEntry {
 		const reposition = () => this.place(editor, input, pill);
 		reposition();
 
+		// The number pad slides up after focus and may differ in height from the
+		// text keyboard, so the Done button re-docks whenever the keyboard changes
+		const viewport = window.visualViewport;
+		const observer = new MutationObserver(reposition);
+		observer.observe(doc.documentElement, {attributes: true, attributeFilter: ["style", "class"]});
+		observer.observe(doc.body, {attributes: true, attributeFilter: ["style", "class"]});
+		viewport?.addEventListener("resize", reposition);
+		window.addEventListener("resize", reposition);
+
 		let done = false;
 		const finish = (refocus: boolean) => {
 			if (done) return;
@@ -82,6 +100,9 @@ export class NumberEntry {
 			this.stop = null;
 			// Focus the editor before the input goes, so the keyboard stays up
 			if (refocus) editor.focus();
+			observer.disconnect();
+			viewport?.removeEventListener("resize", reposition);
+			window.removeEventListener("resize", reposition);
 			input.remove();
 			pill.remove();
 		};
@@ -141,7 +162,8 @@ export class NumberEntry {
 
 	/**
 	 * Put the input over the cursor so focusing it doesn't scroll the note, and
-	 * the Done pill just after the cursor.
+	 * the Done button on top of the keyboard, or just after the cursor when
+	 * there's no on-screen keyboard.
 	 */
 	private place(editor: Editor, input: HTMLInputElement, pill: HTMLElement): void {
 		const cm = (editor as unknown as {cm?: {coordsAtPos?: (pos: number) => {left: number; top: number} | null; state?: {selection: {main: {head: number}}}}}).cm;
@@ -153,5 +175,6 @@ export class NumberEntry {
 		};
 		input.setCssProps(props);
 		pill.setCssProps(props);
+		pill.toggleClass("is-docked", keyboardHeight() >= MIN_KEYBOARD_PX);
 	}
 }

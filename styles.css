@@ -1225,7 +1225,8 @@ body .cm-editor .cm-line .emily-timestamp[data-emily-12h]::after {
 	pointer-events: none;
 }
 
-/* The number pad has no space or return key; this ends the value instead */
+/* The number pad has no space or return key; this ends the value instead.
+   With no on-screen keyboard it's a pill just after the cursor. */
 .emily-number-entry-done {
 	position: fixed;
 	top: var(--emily-number-entry-top, 0);
@@ -1233,10 +1234,29 @@ body .cm-editor .cm-line .emily-timestamp[data-emily-12h]::after {
 	transform: translateY(-15%);
 	z-index: var(--layer-popover);
 	height: auto;
-	padding: 3px 12px;
+	padding: 5px 18px;
 	border-radius: var(--radius-l);
-	font-size: var(--font-ui-small);
+	font-size: calc(var(--font-ui-small) * 1.5);
 	box-shadow: var(--shadow-s);
+}
+
+/* Over an on-screen keyboard it docks full width on top of it, covering the
+   editing toolbar (placed the way Obsidian places that toolbar) */
+.emily-number-entry-done.is-docked {
+	--emily-done-height: max(var(--mobile-toolbar-height, 48px), 52px);
+	top: calc(100vh - var(--keyboard-height, 0px) - var(--emily-done-height));
+	left: 0;
+	right: 0;
+	width: 100%;
+	height: var(--emily-done-height);
+	transform: none;
+	padding: 0 max(var(--size-4-4), var(--safe-area-inset-right, 0px)) 0 max(var(--size-4-4), var(--safe-area-inset-left, 0px));
+	border-radius: 0;
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+	font-size: var(--font-ui-large);
+	font-weight: var(--font-semibold);
+	box-shadow: none;
 }
 
 /* Snippet embeds: ![[note#^block|...]] shows one line of the target that trails
