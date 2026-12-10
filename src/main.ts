@@ -15,7 +15,6 @@ import {toggleFeelingBraces} from "./feelings-braces";
 import {timestampLinesPlugin} from "./timestamp-lines";
 import {snippetEmbedShorthand} from "./snippet-embed";
 import {ghostBullets} from "./ghost-bullets";
-import {plainBrackets} from "./plain-brackets";
 import {collapseCompleted} from "./collapse-completed";
 import {patchFoldManager} from "./fold-properties";
 import {dailyNotePathToDateKey, getDailyNotesConfig} from "./daily-notes";
@@ -69,7 +68,6 @@ export default class EmilyPlugin extends Plugin {
 
 		this.registerEditorExtension(snippetEmbedShorthand());
 		this.registerEditorExtension(ghostBullets);
-		this.registerEditorExtension(plainBrackets);
 		this.registerEditorExtension(collapseCompleted);
 		registerMenuFitting(this);
 

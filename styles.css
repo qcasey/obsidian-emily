@@ -1593,9 +1593,10 @@ li > p > .markdown-embed:is([alt="..."], [alt="…"]) {
 	font-variant-numeric: tabular-nums;
 }
 
-/* A lone [bracketed phrase] is plain text, not a link (src/plain-brackets.ts) */
-.emily-plain-bracket.cm-link,
-.emily-plain-bracket .cm-link {
+/* A lone [bracketed phrase] is plain text: Obsidian marks it as a "bare link"
+   that goes nowhere, so undo the link color, underline and pointer */
+.cm-s-obsidian span.cm-hmd-barelink,
+.cm-s-obsidian span.cm-hmd-barelink.cm-formatting-link {
 	color: inherit;
 	text-decoration: none;
 	cursor: text;
