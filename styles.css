@@ -1594,10 +1594,12 @@ li > p > .markdown-embed:is([alt="..."], [alt="…"]) {
 }
 
 /* A lone [bracketed phrase] is plain text: Obsidian marks it as a "bare link"
-   that goes nowhere, so undo the link color, underline and pointer */
-.cm-s-obsidian span.cm-hmd-barelink,
-.cm-s-obsidian span.cm-hmd-barelink.cm-formatting-link {
+   that goes nowhere, so undo the link color, underline, pointer and hover.
+   The long selector keeps this ahead of hover rules in themes and snippets. */
+.markdown-source-view.cm-s-obsidian .cm-content .cm-line span.cm-hmd-barelink,
+.markdown-source-view.cm-s-obsidian .cm-content .cm-line span.cm-hmd-barelink:hover {
 	color: inherit;
 	text-decoration: none;
+	background: none;
 	cursor: text;
 }
