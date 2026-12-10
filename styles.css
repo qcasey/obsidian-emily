@@ -1592,3 +1592,11 @@ li > p > .markdown-embed:is([alt="..."], [alt="…"]) {
 	color: var(--text-muted);
 	font-variant-numeric: tabular-nums;
 }
+
+/* A lone [bracketed phrase] is plain text, not a link (src/plain-brackets.ts) */
+.emily-plain-bracket.cm-link,
+.emily-plain-bracket .cm-link {
+	color: inherit;
+	text-decoration: none;
+	cursor: text;
+}
