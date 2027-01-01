@@ -38,6 +38,8 @@ export class NavButtons {
 		plugin.registerEvent(workspace.on("layout-change", this.refreshSoon));
 		plugin.registerEvent(workspace.on("active-leaf-change", this.refreshSoon));
 		plugin.registerEvent(workspace.on("file-open", this.refreshSoon));
+		// Rotating a tablet or resizing the window can change the bar's padding
+		plugin.registerEvent(workspace.on("resize", this.refreshSoon));
 		workspace.onLayoutReady(() => this.refresh());
 		plugin.register(() => this.removeAll());
 	}
@@ -70,6 +72,34 @@ export class NavButtons {
 		const history = this.history();
 		group.querySelector(".mod-back")?.toggleClass("is-disabled", !history?.backHistory?.length);
 		group.querySelector(".mod-forward")?.toggleClass("is-disabled", !history?.forwardHistory?.length);
+
+		// Once laid out, and again shortly after: right after the plugin loads its
+		// stylesheet may not have been applied yet, and the first reading is off
+		const placed = group;
+		window.requestAnimationFrame(() => this.level(bar, placed));
+		window.setTimeout(() => this.level(bar, placed), 600);
+	}
+
+	/**
+	 * Line the arrows up with the bar's own icons. Those aren't centred in the
+	 * bar: each platform and theme pads them differently (an iPad sets them
+	 * lower than the middle), so the offset is measured rather than assumed.
+	 */
+	private level(bar: HTMLElement, group: HTMLElement): void {
+		const own = group.querySelector("svg");
+		const reference = Array.from(bar.querySelectorAll<SVGElement>(
+			":scope > .sidebar-toggle-button svg, :scope > .workspace-tab-header-new-tab svg",
+		)).find(svg => svg.getBoundingClientRect().height > 0);
+		if (!own || !reference || !group.isConnected) return;
+
+		const middle = (el: Element) => {
+			const box = el.getBoundingClientRect();
+			return box.top + box.height / 2;
+		};
+		const current = parseFloat(group.style.getPropertyValue("--emily-nav-shift")) || 0;
+		// `own` is measured with the current shift applied, so take that back out
+		const shift = Math.round((middle(reference) - (middle(own) - current)) * 2) / 2;
+		if (shift !== current) group.setCssProps({"--emily-nav-shift": `${shift}px`});
 	}
 
 	private addButton(group: HTMLElement, icon: string, label: string, direction: "back" | "forward"): void {

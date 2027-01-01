@@ -1751,6 +1751,8 @@ li > p > .markdown-embed:is([alt="..."], [alt="…"]) {
 	flex: 0 0 auto;
 	gap: var(--size-2-1);
 	margin-right: var(--size-4-2);
+	/* Set from a measurement, to sit level with the bar's own icons */
+	transform: translateY(var(--emily-nav-shift, 0));
 	-webkit-app-region: no-drag;
 }
 
