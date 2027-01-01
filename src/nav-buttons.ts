@@ -35,9 +35,15 @@ export class NavButtons {
 		if (Platform.isPhone) return;
 		const {plugin} = this;
 		const {workspace} = plugin.app;
-		plugin.registerEvent(workspace.on("layout-change", this.refreshSoon));
-		plugin.registerEvent(workspace.on("active-leaf-change", this.refreshSoon));
-		plugin.registerEvent(workspace.on("file-open", this.refreshSoon));
+		// Where the buttons go can wait for the layout to settle; whether they are
+		// greyed out can't, or they lag behind the note that just opened
+		const changed = () => {
+			this.updateState();
+			this.refreshSoon();
+		};
+		plugin.registerEvent(workspace.on("layout-change", changed));
+		plugin.registerEvent(workspace.on("active-leaf-change", changed));
+		plugin.registerEvent(workspace.on("file-open", changed));
 		// Rotating a tablet or resizing the window can change the bar's padding
 		plugin.registerEvent(workspace.on("resize", this.refreshSoon));
 		workspace.onLayoutReady(() => this.refresh());
@@ -69,9 +75,7 @@ export class NavButtons {
 		if (tabs && group.nextElementSibling !== tabs) tabs.before(group);
 		else if (!tabs && !group.parentElement) bar.prepend(group);
 
-		const history = this.history();
-		group.querySelector(".mod-back")?.toggleClass("is-disabled", !history?.backHistory?.length);
-		group.querySelector(".mod-forward")?.toggleClass("is-disabled", !history?.forwardHistory?.length);
+		this.updateState();
 
 		// Once laid out, and again shortly after: right after the plugin loads its
 		// stylesheet may not have been applied yet, and the first reading is off
@@ -102,6 +106,15 @@ export class NavButtons {
 		if (shift !== current) group.setCssProps({"--emily-nav-shift": `${shift}px`});
 	}
 
+	/** Grey out whichever direction the current tab has no history in. */
+	private updateState(): void {
+		const history = this.history();
+		document.querySelectorAll(`.${CLASS} .mod-back`)
+			.forEach(el => el.toggleClass("is-disabled", !history?.backHistory?.length));
+		document.querySelectorAll(`.${CLASS} .mod-forward`)
+			.forEach(el => el.toggleClass("is-disabled", !history?.forwardHistory?.length));
+	}
+
 	private addButton(group: HTMLElement, icon: string, label: string, direction: "back" | "forward"): void {
 		const button = group.createDiv({cls: `clickable-icon mod-${direction}`, attr: {"aria-label": label}});
 		setIcon(button, icon);
@@ -122,7 +135,8 @@ export class NavButtons {
 			const commands = (app as unknown as {commands?: {executeCommandById?: (id: string) => unknown}}).commands;
 			commands?.executeCommandById?.(direction === "back" ? "app:go-back" : "app:go-forward");
 		}
-		this.refreshSoon();
+		// The history has usually moved already; the events above cover it when it hasn't
+		this.updateState();
 	}
 
 	/** The tab being read: the latest one used in the main area, whatever has the focus now. */
