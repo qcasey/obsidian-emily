@@ -1,5 +1,5 @@
 import {Editor, MarkdownView, Plugin, WorkspaceLeaf, debounce, moment} from "obsidian";
-import type {EditorPosition} from "obsidian";
+import type {EditorPosition, MarkdownFileInfo} from "obsidian";
 import {DEFAULT_SETTINGS} from "./types";
 import type {EmilySettings} from "./types";
 import {EmilySettingTab} from "./settings";
@@ -25,7 +25,11 @@ import {GitignoreMenu} from "./gitignore";
 import {RelativeTitles} from "./relative-title";
 import {ImageRenamer} from "./image-rename";
 import {QuickLogModal} from "./quick-log/modal";
-import {insertTimestampLink} from "./timestamp-insert";
+import {insertDateTrigger, insertTimestampLink} from "./timestamp-insert";
+import {dateStampsPlugin, stampRenderedLinks} from "./date-stamps";
+import type {DateStampOptions} from "./date-stamps";
+import {dailyBasenameFormat} from "./date-links";
+import {WrittenElsewhere} from "./written-elsewhere";
 import {showCalloutStyleMenu} from "./callout-style";
 import {registerMenuFitting} from "./menu-position";
 import {NumberEntry} from "./number-entry";
@@ -36,6 +40,7 @@ export default class EmilyPlugin extends Plugin {
 	todoist: TodoistService;
 	relativeTitles: RelativeTitles;
 	placeLog: PlaceLogImporter;
+	writtenElsewhere: WrittenElsewhere;
 	readonly numberEntry = new NumberEntry();
 	private journalRibbonEl: HTMLElement | null = null;
 	private originalDailyNotesCallback: (() => unknown) | null = null;
@@ -65,6 +70,14 @@ export default class EmilyPlugin extends Plugin {
 				() => this.settings.timestampTwelveHour,
 			),
 		);
+
+		const dateStamps: DateStampOptions = {
+			enabled: () => this.settings.dateStamps,
+			align: () => this.settings.dateStampsAlign,
+			format: () => dailyBasenameFormat(getDailyNotesConfig(this.app, this.settings).format),
+		};
+		this.registerEditorExtension(dateStampsPlugin(dateStamps));
+		this.registerMarkdownPostProcessor((el) => stampRenderedLinks(el, dateStamps));
 
 		this.registerEditorExtension(snippetEmbedShorthand());
 		this.registerEditorExtension(ghostBullets);
@@ -116,14 +129,18 @@ export default class EmilyPlugin extends Plugin {
 			id: "insert-timestamp-link",
 			name: "Insert timestamp and link",
 			icon: "clock",
-			editorCallback: (editor: Editor) => insertTimestampLink(editor, this.settings),
+			editorCallback: (editor: Editor, ctx: MarkdownView | MarkdownFileInfo) => {
+				if (this.insertDateTriggerInstead(editor, ctx)) return;
+				insertTimestampLink(editor, this.settings);
+			},
 		});
 
 		this.addCommand({
 			id: "insert-timestamp-link-number",
 			name: "Insert timestamp and link, then a number",
 			icon: "clock-9",
-			editorCallback: (editor: Editor) => {
+			editorCallback: (editor: Editor, ctx: MarkdownView | MarkdownFileInfo) => {
+				if (this.insertDateTriggerInstead(editor, ctx)) return;
 				insertTimestampLink(editor, this.settings);
 				// Once a link is picked, the value is typed on the number keyboard
 				this.numberEntry.arm(editor);
@@ -229,6 +246,8 @@ export default class EmilyPlugin extends Plugin {
 		new GitignoreMenu(this).register();
 		this.relativeTitles = new RelativeTitles(this);
 		this.relativeTitles.register();
+		this.writtenElsewhere = new WrittenElsewhere(this);
+		this.writtenElsewhere.register();
 		new ImageRenamer(this).register();
 		registerDailyPlaceholderFill(this);
 
@@ -337,6 +356,29 @@ export default class EmilyPlugin extends Plugin {
 				: undefined,
 		);
 		overlay.open();
+	}
+
+	/**
+	 * Outside a daily note a log timestamp has no place, so the timestamp
+	 * commands type the date picker's trigger there instead. True when that
+	 * was done. An editor with no file is treated as the log.
+	 */
+	private insertDateTriggerInstead(editor: Editor, ctx: MarkdownView | MarkdownFileInfo): boolean {
+		const trigger = this.settings.timestampElsewhereTrigger;
+		const path = ctx.file?.path;
+		if (!trigger || !path || dailyNotePathToDateKey(this.app, this.settings, path) !== null) return false;
+		insertDateTrigger(editor, trigger);
+		return true;
+	}
+
+	/** Redraw date chips everywhere after their settings change. */
+	refreshDateStamps(): void {
+		// Nudges every open editor so the decorations rebuild without a keystroke
+		this.app.workspace.updateOptions();
+		for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
+			if (leaf.view instanceof MarkdownView) leaf.view.previewMode.rerender(true);
+		}
+		this.writtenElsewhere.redrawAll();
 	}
 
 	/** Open the quick log, starting on the number pad when `topic` is given. */

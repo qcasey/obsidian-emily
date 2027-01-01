@@ -2,6 +2,19 @@ import type {Editor} from "obsidian";
 import type {EmilySettings} from "./types";
 
 /**
+ * Type the text that opens another plugin's date picker (`@` for Relative
+ * Dates) at the cursor, set off from the word before it. What the timestamp
+ * commands do in a note that isn't a daily note.
+ */
+export function insertDateTrigger(editor: Editor, trigger: string): void {
+	const cursor = editor.getCursor();
+	const before = editor.getLine(cursor.line).slice(0, cursor.ch);
+	const text = /\S$/.test(before) ? ` ${trigger}` : trigger;
+	editor.replaceRange(text, cursor);
+	editor.setCursor({line: cursor.line, ch: cursor.ch + text.length});
+}
+
+/**
  * Start a log entry at the cursor: `HH:MM [[`, which opens the link
  * suggester. A line holding only a bare timestamp is replaced; otherwise the
  * entry goes on a fresh line, with a blank line above it if the setting asks.

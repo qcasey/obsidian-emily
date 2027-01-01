@@ -287,6 +287,21 @@ export class EmilySettingTab extends PluginSettingTab {
 					this.plugin.settings.foldPropertiesByDefault = value;
 					await this.plugin.saveSettings();
 				}));
+
+		this.displayWrittenElsewhere(containerEl);
+	}
+
+	private displayWrittenElsewhere(containerEl: HTMLElement): void {
+		new Setting(containerEl)
+			.setName("Written elsewhere")
+			.setDesc("Under a daily note, show the lines from other notes that link to that day, with their sub-items, grouped by note. Other daily notes and the notes kept beside them (Todoist exports and the like) are left out. Nothing is added to the daily note itself")
+			.addToggle(toggle => toggle
+				.setValue(this.plugin.settings.writtenElsewhere)
+				.onChange(async (value) => {
+					this.plugin.settings.writtenElsewhere = value;
+					await this.plugin.saveSettings();
+					this.plugin.writtenElsewhere.refreshAll();
+				}));
 	}
 
 	private displayLogEntries(containerEl: HTMLElement): void {
@@ -303,8 +318,19 @@ export class EmilySettingTab extends PluginSettingTab {
 				}));
 
 		new Setting(containerEl)
+			.setName("Outside daily notes, type this instead")
+			.setDesc("In a note that isn't a daily note, the two Insert timestamp and link commands type this text instead, so one button opens another plugin's date picker there (@ for Relative Dates). Leave empty to insert a timestamp everywhere")
+			.addText(text => text
+				.setPlaceholder("@")
+				.setValue(this.plugin.settings.timestampElsewhereTrigger)
+				.onChange(async (value) => {
+					this.plugin.settings.timestampElsewhereTrigger = value.trim();
+					await this.plugin.saveSettings();
+				}));
+
+		new Setting(containerEl)
 			.setName("Frequency-sorted link suggest")
-			.setDesc("In daily notes, sort link suggestions by how often each note is linked. Other notes keep Obsidian's order.")
+			.setDesc("When a link follows a timestamp (HH:MM [[), sort the suggestions by how often each note is linked. Links typed anywhere else keep Obsidian's order.")
 			.addToggle(toggle => toggle
 				.setValue(this.plugin.settings.frequencySuggestEnabled)
 				.onChange(async (value) => {
@@ -384,13 +410,35 @@ export class EmilySettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName("Relative note titles")
-			.setDesc("Show a daily note's title as Today, Yesterday, Last Friday, 3 weeks ago, etc. The filename isn't changed; select the title to see and rename it")
+			.setDesc("Show a daily note's title as Today, Yesterday or Last Friday, and as the date written out (December 21st) once it's a week or more away. The filename isn't changed; select the title to see and rename it")
 			.addToggle(toggle => toggle
 				.setValue(this.plugin.settings.relativeNoteTitles)
 				.onChange(async (value) => {
 					this.plugin.settings.relativeNoteTitles = value;
 					await this.plugin.saveSettings();
 					this.plugin.relativeTitles.refreshAll();
+				}));
+
+		new Setting(containerEl)
+			.setName("Date chips")
+			.setDesc("Draw a link to a daily note, such as [[2026-12-21]], as a small muted date (Dec 21) instead of a blue link. The note's text isn't changed, and the link shows again while the cursor is on it")
+			.addToggle(toggle => toggle
+				.setValue(this.plugin.settings.dateStamps)
+				.onChange(async (value) => {
+					this.plugin.settings.dateStamps = value;
+					await this.plugin.saveSettings();
+					this.plugin.refreshDateStamps();
+				}));
+
+		new Setting(containerEl)
+			.setName("Date chips at the line's edge")
+			.setDesc("When the date is the first or last thing on a line, draw it at the right edge either way, and once if it's typed twice. Dates in the middle of a sentence stay where they are")
+			.addToggle(toggle => toggle
+				.setValue(this.plugin.settings.dateStampsAlign)
+				.onChange(async (value) => {
+					this.plugin.settings.dateStampsAlign = value;
+					await this.plugin.saveSettings();
+					this.plugin.refreshDateStamps();
 				}));
 
 		const snippet = new Setting(containerEl)

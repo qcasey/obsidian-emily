@@ -1,6 +1,5 @@
 import type {App, Editor} from "obsidian";
 import type EmilyPlugin from "./main";
-import {dailyNotePathToDateKey} from "./daily-notes";
 
 /** Text before the cursor on a log line, right after a freshly inserted link: `HH:MM [[link]]`. */
 const LOG_LINK_END_RE = /^\s*\d{1,2}:\d{2}\s+\[\[[^\]]+\]\]$/;
@@ -51,17 +50,17 @@ export class FrequencyLinkSort {
 			const results = original(context);
 
 			if (!self.plugin.settings.frequencySuggestEnabled) return results;
-			// Elsewhere, Obsidian's own order (most recently opened first) is the useful one
-			if (!self.isDailyNoteContext(context)) return results;
+			// Only for a log entry's link (`HH:MM [[`), in whichever note it's typed.
+			// Anywhere else, Obsidian's own order (most recently opened first) is the useful one
+			if (!self.isTimestampContext(context)) return results;
 
 			const query = context?.query ?? "";
-			const isTimestamp = self.isTimestampContext(context);
 
 			// Handle both sync and async results
 			if (results instanceof Promise) {
-				return results.then((items: any[]) => self.sortByFrequency(items, query, isTimestamp));
+				return results.then((items: any[]) => self.sortByFrequency(items, query));
 			}
-			return self.sortByFrequency(results, query, isTimestamp);
+			return self.sortByFrequency(results, query);
 		};
 
 		this.patchSelectSuggestion(nativeSuggest);
@@ -124,13 +123,7 @@ export class FrequencyLinkSort {
 		editor.setCursor({line: cursor.line, ch: cursor.ch + 1});
 	}
 
-	/** Is the link being typed in a daily note? */
-	private isDailyNoteContext(context: any): boolean {
-		const path = context?.file?.path;
-		if (typeof path !== "string") return false;
-		return dailyNotePathToDateKey(this.app, this.plugin.settings, path) !== null;
-	}
-
+	/** Is the link being typed right after a timestamp? */
 	private isTimestampContext(context: any): boolean {
 		try {
 			const editor = context?.editor;
@@ -144,7 +137,7 @@ export class FrequencyLinkSort {
 		}
 	}
 
-	private sortByFrequency(items: any[], query: string, isTimestamp: boolean): any[] {
+	private sortByFrequency(items: any[], query: string): any[] {
 		if (!items?.length) return items;
 
 		// No query — sort entirely by frequency. Sorted as a copy: Obsidian caches
@@ -156,9 +149,8 @@ export class FrequencyLinkSort {
 		}
 
 		// With a query — the native suggest already filtered to matching items.
-		// Separate into tiers, then sort by frequency within each tier.
-		// In timestamp context: title matches > alias matches > substring matches
-		// Otherwise: starts-with (title or alias) > substring matches
+		// Separate into tiers, then sort by frequency within each tier:
+		// title matches > alias matches > substring matches
 		const q = query.toLowerCase();
 		const titleMatch: any[] = [];
 		const aliasMatch: any[] = [];
@@ -168,8 +160,8 @@ export class FrequencyLinkSort {
 			const isAliasItem = !!item?.alias;
 			const name = (item?.file?.basename ?? item?.basename ?? "").toLowerCase();
 
-			if (isTimestamp && isAliasItem) {
-				// In timestamp context, alias items are demoted to their own tier
+			if (isAliasItem) {
+				// Alias items are demoted to their own tier
 				aliasMatch.push(item);
 			} else if (name.startsWith(q)) {
 				titleMatch.push(item);

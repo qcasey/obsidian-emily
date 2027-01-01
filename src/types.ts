@@ -113,6 +113,14 @@ export interface EmilySettings {
 	journalReplaceDailyNote: boolean;
 	/** Show a daily note's inline title as a relative date (Today, Last Friday…); selecting it reveals the filename to rename. */
 	relativeNoteTitles: boolean;
+	/** Draw links to daily notes as short date chips ("Dec 21") rather than blue ISO dates. */
+	dateStamps: boolean;
+	/** Draw a date at the start or end of a line at the right edge, and drop a repeat of it. */
+	dateStampsAlign: boolean;
+	/** Under a daily note, show the lines from other notes that link to that day. */
+	writtenElsewhere: boolean;
+	/** Outside daily notes, the timestamp commands type this instead, to open another plugin's date picker. Empty to always insert a timestamp. */
+	timestampElsewhereTrigger: string;
 	/** Rename pasted or dropped images with a descriptive name from an AI model (via Fava client's AI settings). */
 	aiRenameImages: boolean;
 	/** Export completed Todoist tasks to per-day notes when a day is opened (that day, plus the last 14 with a daily note). */
@@ -175,6 +183,10 @@ export const DEFAULT_SETTINGS: EmilySettings = {
 	journalRelativeDates: true,
 	journalReplaceDailyNote: true,
 	relativeNoteTitles: true,
+	dateStamps: true,
+	dateStampsAlign: true,
+	writtenElsewhere: true,
+	timestampElsewhereTrigger: "@",
 	aiRenameImages: false,
 	todoistEnabled: false,
 	todoistApiToken: "",

@@ -5,7 +5,8 @@ import type {Moment} from "./daily-notes";
 
 /**
  * Shows a daily note's inline title as a relative date ("Today", "Last
- * Friday", "3 weeks ago") instead of its filename. The label is a sibling
+ * Friday"), or the date written out once it's a week or more away
+ * ("December 21st"), instead of its filename. The label is a sibling
  * element drawn in place of the real inline title, which is only hidden, so
  * the filename is never touched. Selecting the label swaps the real title
  * back in, focused for renaming; it returns once the title loses focus.
@@ -14,7 +15,10 @@ import type {Moment} from "./daily-notes";
 const LABEL_CLASS = "emily-relative-title";
 const HIDDEN_CLASS = "emily-relative-hidden";
 
-/** Relative name for `date` as seen from `today`, both at the start of a day. */
+/** Past this many days from today, a date is written with its year. */
+export const YEAR_AFTER_DAYS = 300;
+
+/** Name for `date` as seen from `today`, both at the start of a day: relative within a week, the date itself beyond. */
 export function relativeDayLabel(date: Moment, today: Moment): string {
 	const days = date.diff(today, "days");
 	if (days === 0) return "Today";
@@ -23,18 +27,9 @@ export function relativeDayLabel(date: Moment, today: Moment): string {
 	if (days < 0 && days >= -6) return "Last " + date.format("dddd");
 	if (days > 0 && days <= 6) return date.format("dddd");
 
-	const past = days < 0;
-	const weeks = Math.floor(Math.abs(days) / 7);
-	if (weeks === 1) return past ? "Last week" : "Next week";
-	if (weeks < 5) return past ? `${weeks} weeks ago` : `In ${weeks} weeks`;
-
-	const months = Math.abs(date.diff(today, "months"));
-	if (months <= 1) return past ? "Last month" : "Next month";
-	if (months < 12) return past ? `${months} months ago` : `In ${months} months`;
-
-	const years = Math.abs(date.diff(today, "years"));
-	if (years <= 1) return past ? "Last year" : "Next year";
-	return past ? `${years} years ago` : `In ${years} years`;
+	// A week or more away, "3 weeks ago" or "Last year" says less than the date itself.
+	// The year is left off while the month and day alone can only mean one date
+	return date.format(Math.abs(days) <= YEAR_AFTER_DAYS ? "MMMM Do" : "MMMM Do, YYYY");
 }
 
 export class RelativeTitles {

@@ -1603,3 +1603,137 @@ li > p > .markdown-embed:is([alt="..."], [alt="…"]) {
 	background: none;
 	cursor: text;
 }
+
+/* Date chips: a link to a daily note drawn as a short muted date */
+.emily-date-stamp,
+.markdown-rendered a.internal-link.emily-date-stamp {
+	display: inline-block;
+	padding: 0 0.45em;
+	border-radius: var(--radius-s);
+	background: var(--background-modifier-hover);
+	color: var(--text-muted);
+	font-size: var(--font-smaller);
+	font-weight: var(--font-normal);
+	font-variant-numeric: tabular-nums;
+	text-decoration: none;
+	white-space: nowrap;
+	cursor: var(--cursor-link);
+}
+
+.emily-date-stamp:hover,
+.markdown-rendered a.internal-link.emily-date-stamp:hover {
+	color: var(--text-normal);
+	text-decoration: none;
+}
+
+/* A date that stamps its whole line sits at the right edge, whichever end it was typed at */
+.emily-date-stamp.emily-date-stamp-aligned,
+.markdown-rendered a.internal-link.emily-date-stamp.emily-date-stamp-aligned {
+	float: right;
+	margin-left: 0.75em;
+	padding-right: 0;
+	background: none;
+	color: var(--text-faint);
+	/* Same line box as the text beside it, so the smaller type sits on its baseline */
+	line-height: calc(var(--line-height-normal) * 1rem);
+	text-indent: 0;
+}
+
+.emily-date-stamp.emily-date-stamp-duplicate,
+.markdown-rendered a.internal-link.emily-date-stamp.emily-date-stamp-duplicate {
+	display: none;
+}
+
+/* Written elsewhere: other notes' lines for this day, under a daily note */
+.emily-elsewhere.is-empty {
+	display: none;
+}
+
+.emily-elsewhere {
+	margin-top: var(--size-4-6);
+	padding-top: var(--size-4-4);
+	border-top: 1px solid var(--background-modifier-border);
+}
+
+/* In the reading view the section sits beside the text column rather than in it */
+.markdown-preview-view.is-readable-line-width > .emily-elsewhere {
+	max-width: var(--file-line-width);
+	margin-left: auto;
+	margin-right: auto;
+}
+
+.emily-elsewhere-heading {
+	margin-bottom: var(--size-4-3);
+	color: var(--text-faint);
+	font-size: var(--font-smallest);
+	font-weight: var(--font-semibold);
+	letter-spacing: 0.09em;
+	text-transform: uppercase;
+}
+
+.emily-elsewhere-source {
+	margin-bottom: var(--size-4-4);
+}
+
+.emily-elsewhere-note {
+	display: inline-block;
+	margin-bottom: var(--size-2-2);
+	color: var(--text-muted);
+	font-size: var(--font-smaller);
+	font-weight: var(--font-semibold);
+	text-decoration: none;
+	cursor: var(--cursor-link);
+}
+
+.emily-elsewhere-note:hover {
+	color: var(--text-normal);
+}
+
+.emily-elsewhere-block {
+	position: relative;
+	margin-bottom: var(--size-4-2);
+	padding: var(--size-2-1) 0 var(--size-2-1) var(--size-4-3);
+	border-left: 2px solid var(--background-modifier-border);
+	cursor: pointer;
+}
+
+.emily-elsewhere-block:hover {
+	border-left-color: var(--interactive-accent);
+}
+
+.emily-elsewhere-block > :first-child {
+	margin-top: 0;
+}
+
+.emily-elsewhere-block > :last-child {
+	margin-bottom: 0;
+}
+
+.emily-elsewhere-block.is-clipped {
+	max-height: var(--emily-elsewhere-clip, 220px);
+	overflow: hidden;
+}
+
+.emily-elsewhere-block.is-clipped::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 4em;
+	background: linear-gradient(to bottom, transparent, var(--background-primary));
+	pointer-events: none;
+}
+
+.emily-elsewhere-more {
+	display: block;
+	height: auto;
+	margin: calc(-1 * var(--size-2-2)) 0 var(--size-4-2) var(--size-4-3);
+	padding: 0;
+	border: none;
+	background: none;
+	box-shadow: none;
+	color: var(--text-accent);
+	font-size: var(--font-smaller);
+	cursor: var(--cursor-link);
+}

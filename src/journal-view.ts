@@ -7,6 +7,7 @@ import {
 	getDailyNoteFile,
 } from "./daily-notes";
 import type {Moment} from "./daily-notes";
+import {relativeDayLabel} from "./relative-title";
 
 export const VIEW_TYPE_JOURNAL = "emily-journal";
 
@@ -52,6 +53,8 @@ interface DaySection {
 	titleEl: HTMLElement;
 	subtitleEl: HTMLElement;
 	contentEl: HTMLElement;
+	/** Holds the day's "Written elsewhere" section, under its note. */
+	elsewhereEl: HTMLElement;
 	file: TFile | null;
 	component: Component | null;
 	creating: boolean;
@@ -131,6 +134,13 @@ export class JournalView extends ItemView {
 	public refreshHeaders(): void {
 		for (const section of this.sections) {
 			this.applyHeader(section);
+		}
+	}
+
+	/** Redraw each day's "Written elsewhere" section (links changed, or the setting did). */
+	public refreshElsewhere(): void {
+		for (const section of this.sections) {
+			if (section.file) void this.plugin.writtenElsewhere.render(section.elsewhereEl, section.file);
 		}
 	}
 
@@ -216,6 +226,7 @@ export class JournalView extends ItemView {
 		this.todoistObserver?.disconnect();
 		for (const section of this.sections) {
 			if (section.component) this.removeChild(section.component);
+			this.plugin.writtenElsewhere.clear(section.elsewhereEl, false);
 		}
 		this.sections = [];
 		this.daysEl.empty();
@@ -298,8 +309,9 @@ export class JournalView extends ItemView {
 		const subtitleEl = metaEl.createEl("span", {cls: "emily-journal-subtitle"});
 		const jumpEl = metaEl.createEl("a", {cls: "emily-journal-jump", text: "Jump to today"});
 		const contentEl = el.createEl("div", {cls: "emily-journal-content"});
+		const elsewhereEl = el.createEl("div", {cls: "emily-elsewhere"});
 
-		const section: DaySection = {dateKey, el, titleEl, subtitleEl, contentEl, file: null, component: null, creating: false};
+		const section: DaySection = {dateKey, el, titleEl, subtitleEl, contentEl, elsewhereEl, file: null, component: null, creating: false};
 
 		header.addEventListener("click", () => {
 			if (!section.file) void this.createNote(section);
@@ -350,14 +362,7 @@ export class JournalView extends ItemView {
 	}
 
 	private relativeLabel(date: Moment): string {
-		const today = moment(this.todayKey, "YYYY-MM-DD");
-		const days = date.diff(today, "days");
-		if (days === 0) return "Today";
-		if (days === -1) return "Yesterday";
-		if (days === 1) return "Tomorrow";
-		if (days < 0 && days >= -6) return "Last " + date.format("dddd");
-		if (days > 1 && days <= 6) return date.format("dddd");
-		return date.format(date.year() === today.year() ? "MMMM Do" : "MMMM Do, YYYY");
+		return relativeDayLabel(date, moment(this.todayKey, "YYYY-MM-DD"));
 	}
 
 	private async populateSection(section: DaySection): Promise<void> {
@@ -402,6 +407,7 @@ export class JournalView extends ItemView {
 		const mounted = await this.mountEditor(section, file);
 		if (!mounted) await this.mountPreview(section, file);
 		if (focus) this.focusSection(section);
+		void this.plugin.writtenElsewhere.render(section.elsewhereEl, file);
 	}
 
 	private detachFile(section: DaySection): void {
@@ -410,6 +416,7 @@ export class JournalView extends ItemView {
 			section.component = null;
 		}
 		section.file = null;
+		this.plugin.writtenElsewhere.clear(section.elsewhereEl, false);
 		this.renderPlaceholder(section);
 	}
 
