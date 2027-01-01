@@ -119,6 +119,8 @@ export interface EmilySettings {
 	dateStampsAlign: boolean;
 	/** Under a daily note, show the lines from other notes that link to that day. */
 	writtenElsewhere: boolean;
+	/** Back and forward buttons in the tab bar, for when the tab title bar (which has Obsidian's own) is hidden. */
+	tabBarNavButtons: boolean;
 	/** Outside daily notes, the timestamp commands type this instead, to open another plugin's date picker. Empty to always insert a timestamp. */
 	timestampElsewhereTrigger: string;
 	/** Rename pasted or dropped images with a descriptive name from an AI model (via Fava client's AI settings). */
@@ -187,6 +189,7 @@ export const DEFAULT_SETTINGS: EmilySettings = {
 	dateStampsAlign: true,
 	writtenElsewhere: true,
 	timestampElsewhereTrigger: "@",
+	tabBarNavButtons: true,
 	aiRenameImages: false,
 	todoistEnabled: false,
 	todoistApiToken: "",

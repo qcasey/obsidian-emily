@@ -30,6 +30,7 @@ import {dateStampsPlugin, stampRenderedLinks} from "./date-stamps";
 import type {DateStampOptions} from "./date-stamps";
 import {dailyBasenameFormat} from "./date-links";
 import {WrittenElsewhere} from "./written-elsewhere";
+import {NavButtons} from "./nav-buttons";
 import {showCalloutStyleMenu} from "./callout-style";
 import {registerMenuFitting} from "./menu-position";
 import {NumberEntry} from "./number-entry";
@@ -41,6 +42,7 @@ export default class EmilyPlugin extends Plugin {
 	relativeTitles: RelativeTitles;
 	placeLog: PlaceLogImporter;
 	writtenElsewhere: WrittenElsewhere;
+	navButtons: NavButtons;
 	readonly numberEntry = new NumberEntry();
 	private journalRibbonEl: HTMLElement | null = null;
 	private originalDailyNotesCallback: (() => unknown) | null = null;
@@ -248,6 +250,8 @@ export default class EmilyPlugin extends Plugin {
 		this.relativeTitles.register();
 		this.writtenElsewhere = new WrittenElsewhere(this);
 		this.writtenElsewhere.register();
+		this.navButtons = new NavButtons(this);
+		this.navButtons.register();
 		new ImageRenamer(this).register();
 		registerDailyPlaceholderFill(this);
 

@@ -420,6 +420,17 @@ export class EmilySettingTab extends PluginSettingTab {
 				}));
 
 		new Setting(containerEl)
+			.setName("Back and forward buttons in the tab bar")
+			.setDesc("Put back and forward arrows right of the left sidebar button, on tablets and desktop. They only show while the tab title bar, which has Obsidian's own arrows, is hidden")
+			.addToggle(toggle => toggle
+				.setValue(this.plugin.settings.tabBarNavButtons)
+				.onChange(async (value) => {
+					this.plugin.settings.tabBarNavButtons = value;
+					await this.plugin.saveSettings();
+					this.plugin.navButtons.refresh();
+				}));
+
+		new Setting(containerEl)
 			.setName("Date chips")
 			.setDesc("Draw a link to a daily note, such as [[2026-12-21]], as a small muted date (Dec 21) instead of a blue link. The note's text isn't changed, and the link shows again while the cursor is on it")
 			.addToggle(toggle => toggle

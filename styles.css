@@ -1651,8 +1651,14 @@ li > p > .markdown-embed:is([alt="..."], [alt="…"]) {
 
 .emily-elsewhere {
 	margin-top: var(--size-4-6);
-	padding-top: var(--size-4-4);
+	padding: var(--size-4-6) 0;
 	border-top: 1px solid var(--background-modifier-border);
+}
+
+/* The section's own padding is the gap below it */
+.emily-elsewhere-source:last-child,
+.emily-elsewhere-source:last-child > :last-child {
+	margin-bottom: 0;
 }
 
 /* In the reading view the section sits beside the text column rather than in it */
@@ -1736,4 +1742,23 @@ li > p > .markdown-embed:is([alt="..."], [alt="…"]) {
 	color: var(--text-accent);
 	font-size: var(--font-smaller);
 	cursor: var(--cursor-link);
+}
+
+/* Back and forward in the tab bar, standing in for the hidden title bar's pair */
+.emily-nav-buttons {
+	display: flex;
+	align-items: center;
+	flex: 0 0 auto;
+	gap: var(--size-2-1);
+	margin-right: var(--size-4-2);
+	-webkit-app-region: no-drag;
+}
+
+body.show-view-header .emily-nav-buttons {
+	display: none;
+}
+
+.emily-nav-buttons .clickable-icon.is-disabled {
+	opacity: 0.35;
+	pointer-events: none;
 }
