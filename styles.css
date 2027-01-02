@@ -1820,3 +1820,24 @@ body.show-view-header .emily-nav-buttons {
 .emily-tidy-embeds .cm-line .emily-after-embed-space {
 	font-size: 0;
 }
+
+/* An embedded list item (a block embed of one) brings its own bullet or number, which
+   beside the bar, or after the bullet of the item it is embedded in, is one marker too
+   many. Its text starts at the bar; a checkbox stays, and so do the items under it */
+.emily-tidy-embeds .markdown-embed[src*="#^"]:not(:is([alt="..."], [alt="…"])) .markdown-preview-sizer > :is(.el-ul, .el-ol) > :is(ul, ol):has(> li:only-child) {
+	margin: 0;
+	padding-inline-start: 0;
+}
+
+.emily-tidy-embeds .markdown-embed[src*="#^"]:not(:is([alt="..."], [alt="…"])) .markdown-preview-sizer > :is(.el-ul, .el-ol) > :is(ul, ol) > li:only-child {
+	margin-inline-start: 0;
+	list-style: none;
+}
+
+.emily-tidy-embeds .markdown-embed[src*="#^"]:not(:is([alt="..."], [alt="…"])) .markdown-preview-sizer > :is(.el-ul, .el-ol) > :is(ul, ol) > li:only-child > :is(.list-bullet, .list-collapse-indicator) {
+	display: none;
+}
+
+.emily-tidy-embeds .markdown-embed[src*="#^"]:not(:is([alt="..."], [alt="…"])) .markdown-preview-sizer > .el-ul > ul > li:only-child > .task-list-item-checkbox {
+	margin-inline-start: 0;
+}
