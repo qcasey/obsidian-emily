@@ -26,7 +26,7 @@ import {RelativeTitles} from "./relative-title";
 import {ImageRenamer} from "./image-rename";
 import {QuickLogModal} from "./quick-log/modal";
 import {insertDateTrigger, insertTimestampLink} from "./timestamp-insert";
-import {dateStampsPlugin, stampRenderedLinks} from "./date-stamps";
+import {dateStampsPlugin, markLeadingEmbeds, stampRenderedLinks} from "./date-stamps";
 import type {DateStampOptions} from "./date-stamps";
 import {dailyBasenameFormat} from "./date-links";
 import {WrittenElsewhere} from "./written-elsewhere";
@@ -79,7 +79,10 @@ export default class EmilyPlugin extends Plugin {
 			format: () => dailyBasenameFormat(getDailyNotesConfig(this.app, this.settings).format),
 		};
 		this.registerEditorExtension(dateStampsPlugin(dateStamps));
-		this.registerMarkdownPostProcessor((el) => stampRenderedLinks(el, dateStamps));
+		this.registerMarkdownPostProcessor((el) => {
+			stampRenderedLinks(el, dateStamps);
+			markLeadingEmbeds(el);
+		});
 
 		this.registerEditorExtension(snippetEmbedShorthand());
 		this.registerEditorExtension(ghostBullets);
@@ -419,6 +422,7 @@ export default class EmilyPlugin extends Plugin {
 		document.body.style.removeProperty("--emily-timestamp-gap");
 		document.body.removeClass("emily-timestamp-mono");
 		document.body.removeClass("emily-timestamp-muted");
+		document.body.removeClass("emily-tidy-embeds");
 		document.body.removeClass(READY_CLASS);
 		// Restore the core daily-notes command callback
 		if (this.originalDailyNotesCallback) {
@@ -521,11 +525,12 @@ export default class EmilyPlugin extends Plugin {
 		this.writeStartupSnippet();
 	}
 
-	/** Expose the journal timestamp settings to CSS on the body element. */
+	/** Expose the settings that CSS acts on as classes and variables on the body element. */
 	private applyTimestampStyles() {
 		const gap = Math.max(0, this.settings.timestampLineGap || 0);
 		document.body.style.setProperty("--emily-timestamp-gap", `${gap}em`);
 		document.body.toggleClass("emily-timestamp-mono", this.settings.timestampMonospace);
 		document.body.toggleClass("emily-timestamp-muted", this.settings.timestampMuted);
+		document.body.toggleClass("emily-tidy-embeds", this.settings.tidyEmbeds);
 	}
 }

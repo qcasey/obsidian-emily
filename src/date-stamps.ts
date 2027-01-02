@@ -1,21 +1,27 @@
 import {EditorView, Decoration, DecorationSet, ViewPlugin, ViewUpdate, WidgetType} from "@codemirror/view";
-import {Prec, RangeSetBuilder} from "@codemirror/state";
+import {Prec} from "@codemirror/state";
+import type {Range} from "@codemirror/state";
 import {syntaxTree} from "@codemirror/language";
 import {Keymap, editorInfoField, editorLivePreviewField, moment} from "obsidian";
-import {dateStampLabel, dateStampTooltip, findDateLinks, linkDateKey} from "./date-links";
+import {dateStampLabel, dateStampTooltip, findDateLinks, lineTextStart, linkDateKey} from "./date-links";
 import type {Moment} from "./daily-notes";
 
 /**
  * Draws links to daily notes as quiet date chips ("Dec 21") instead of blue
  * ISO dates. A date at the start or end of a line's text stamps the line: it
- * is drawn at the right edge, wherever it was typed, and a repeat of the same
- * date is dropped. Nothing in the note changes, and the raw link shows again
- * while the cursor is on it.
+ * is drawn at the right edge of the line's first row, wherever it was typed,
+ * and a repeat of the same date is dropped. Nothing in the note changes, and
+ * the raw link shows again while the cursor is on it.
+ *
+ * Also marks list lines whose text opens with an embed, so CSS can seat the
+ * embed beside the bullet instead of under an empty row.
  */
 
 export const STAMP_CLASS = "emily-date-stamp";
 export const STAMP_ALIGNED_CLASS = "emily-date-stamp-aligned";
 export const STAMP_DUPLICATE_CLASS = "emily-date-stamp-duplicate";
+/** On a list line whose text, once its stamps are set aside, begins with an embed. */
+const EMBED_FIRST_CLASS = "emily-embed-first";
 
 export interface DateStampOptions {
 	enabled: () => boolean;
@@ -62,30 +68,50 @@ class StampWidget extends WidgetType {
 }
 
 const hidden = Decoration.replace({});
+const embedFirst = Decoration.line({class: EMBED_FIRST_CLASS});
+const embedLast = Decoration.line({class: "emily-embed-last"});
+// The space typed after an embed. An embedded note is a block, so that space would open
+// the next row and push its text out of line
+const afterEmbedSpace = Decoration.mark({class: "emily-after-embed-space"});
+const EMBED_THEN_SPACE_RE = /!\[\[([^\]|#]*)[^\]]*\]\]( +)(?=\S)/g;
+const ENDS_WITH_EMBED_RE = /!\[\[[^\]]*\]\]\s*$/;
+const LIST_LINE_RE = /^\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s/;
 
 function buildDecorations(view: EditorView, options: DateStampOptions, today: Moment): DecorationSet {
-	const builder = new RangeSetBuilder<Decoration>();
+	const ranges: Range<Decoration>[] = [];
 	const {doc, selection} = view.state;
 	const format = options.format();
+	const chips = options.enabled();
 	const align = options.align();
 	const tree = syntaxTree(view.state);
+	const touched = (from: number, to: number) =>
+		view.hasFocus && selection.ranges.some(r => r.from <= to && r.to > from);
 
 	for (const {from, to} of view.visibleRanges) {
 		let pos = from;
 		while (pos <= to) {
 			const line = doc.lineAt(pos);
-			for (const link of findDateLinks(line.text, format, align)) {
+			const textStart = lineTextStart(line.text);
+			// Where the line's text begins once its leading stamps are drawn elsewhere
+			let lead = textStart;
+			// And where it ends, short of its trailing stamps
+			let tail = line.text.length;
+
+			for (const link of chips ? findDateLinks(line.text, format, align) : []) {
 				const linkFrom = line.from + link.from;
 				const linkTo = line.from + link.to;
 				// The raw link shows while the cursor is in it or right after it, as Obsidian's
 				// own links do. Right before it doesn't count: that is where the cursor rests
 				// in a note just opened, and where Home puts it on a line a date starts
-				if (view.hasFocus && selection.ranges.some(r => r.from <= linkTo && r.to > linkFrom)) continue;
+				if (touched(linkFrom, linkTo)) continue;
 				// Only where the editor reads it as a link too: not in code, math or comments
 				if (!/internal-link/.test(tree.resolveInner(linkFrom + 2, 1).name)) continue;
 
+				const hideFrom = line.from + link.hideFrom;
+				const hideTo = line.from + link.hideTo;
+				if (link.role !== "inline" && link.hideFrom === lead) lead = link.hideTo;
 				if (link.role === "duplicate") {
-					builder.add(line.from + link.hideFrom, line.from + link.hideTo, hidden);
+					ranges.push(hidden.range(hideFrom, hideTo));
 					continue;
 				}
 				const date = moment(link.dateKey, "YYYY-MM-DD");
@@ -95,13 +121,41 @@ function buildDecorations(view: EditorView, options: DateStampOptions, today: Mo
 					link.target,
 					link.role === "stamp",
 				);
-				builder.add(line.from + link.hideFrom, line.from + link.hideTo, Decoration.replace({widget}));
+				if (link.role === "stamp" && link.hideFrom > textStart) {
+					// Typed after the text, but drawn before it: floated right from there it
+					// lands on the first row, the same place a stamp typed first does
+					ranges.push(hidden.range(hideFrom, hideTo));
+					tail = Math.min(tail, link.hideFrom);
+					ranges.push(Decoration.widget({widget, side: 1}).range(line.from + textStart));
+				} else {
+					ranges.push(Decoration.replace({widget}).range(hideFrom, hideTo));
+				}
 			}
+
+			// An embed is a block, so after a bullet it starts a new row and leaves the
+			// bullet on an empty one. Not while the line is being edited: its raw text shows then
+			const editing = view.hasFocus && selection.ranges.some(r => r.from <= line.to && r.to >= line.from);
+			if (!editing && line.text.includes("![[")) {
+				EMBED_THEN_SPACE_RE.lastIndex = 0;
+				for (let m; (m = EMBED_THEN_SPACE_RE.exec(line.text));) {
+					// Pictures and other files sit in the row like a word; only notes are blocks
+					if (/\.(?!md$)\w+$/i.test(m[1] ?? "")) continue;
+					if (!/embed/.test(tree.resolveInner(line.from + m.index + 1, 1).name)) continue;
+					const end = line.from + m.index + m[0].length;
+					ranges.push(afterEmbedSpace.range(end - (m[2] ?? "").length, end));
+				}
+			}
+			if (LIST_LINE_RE.test(line.text) && !editing) {
+				if (line.text.startsWith("![[", lead)) ranges.push(embedFirst.range(line.from));
+				// Likewise the row left empty after an embed that ends the item
+				if (ENDS_WITH_EMBED_RE.test(line.text.slice(0, tail))) ranges.push(embedLast.range(line.from));
+			}
+
 			if (line.to >= doc.length) break;
 			pos = line.to + 1;
 		}
 	}
-	return builder.finish();
+	return Decoration.set(ranges, true);
 }
 
 export function dateStampsPlugin(options: DateStampOptions) {
@@ -129,15 +183,13 @@ export function dateStampsPlugin(options: DateStampOptions) {
 			/** Everything outside the document that changes what is drawn. */
 			private stateKey(view: EditorView): string {
 				const live = view.state.field(editorLivePreviewField, false) ?? false;
-				return [options.enabled() && live, options.align(), options.format(), moment().format("YYYY-MM-DD")].join("|");
+				return [live, options.enabled(), options.align(), options.format(), moment().format("YYYY-MM-DD")].join("|");
 			}
 
 			private rebuild(view: EditorView): void {
 				this.key = this.stateKey(view);
 				const live = view.state.field(editorLivePreviewField, false) ?? false;
-				this.decorations = options.enabled() && live
-					? buildDecorations(view, options, moment().startOf("day"))
-					: Decoration.none;
+				this.decorations = live ? buildDecorations(view, options, moment().startOf("day")) : Decoration.none;
 			}
 		},
 		{decorations: (v) => v.decorations},
@@ -214,7 +266,26 @@ export function stampRenderedLinks(el: HTMLElement, options: DateStampOptions): 
 		const dates = seen.get(block) ?? new Set<string>();
 		seen.set(block, dates);
 		const dateKey = link.dataset.emilyDate ?? "";
-		link.addClass(dates.has(dateKey) ? STAMP_DUPLICATE_CLASS : STAMP_ALIGNED_CLASS);
+		const duplicate = dates.has(dateKey);
+		link.addClass(duplicate ? STAMP_DUPLICATE_CLASS : STAMP_ALIGNED_CLASS);
 		dates.add(dateKey);
+		// Floated right from the front of the block it lands on the first row, wherever it was typed
+		if (!duplicate && !onlyFurnitureBefore(link)) {
+			let anchor: ChildNode | null = block.firstChild;
+			while (anchor && anchor !== link && isFurniture(anchor, false)) anchor = anchor.nextSibling;
+			if (anchor !== link) block.insertBefore(link, anchor);
+		}
 	}
+}
+
+/** Reading view: mark the embed a list item's text opens with, as the editor marks its line. */
+export function markLeadingEmbeds(el: HTMLElement): void {
+	el.querySelectorAll<HTMLElement>("li > .internal-embed").forEach(embed => {
+		for (let node = embed.previousSibling; node; node = node.previousSibling) {
+			if (node instanceof HTMLElement
+				? !node.matches(`.list-bullet, .list-collapse-indicator, input, .${STAMP_CLASS}`)
+				: (node.textContent ?? "").trim() !== "") return;
+		}
+		embed.addClass(EMBED_FIRST_CLASS);
+	});
 }

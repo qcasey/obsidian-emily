@@ -452,6 +452,16 @@ export class EmilySettingTab extends PluginSettingTab {
 					this.plugin.refreshDateStamps();
 				}));
 
+		new Setting(containerEl)
+			.setName("Tidy embeds")
+			.setDesc("Start an embed beside its bullet when it opens a list item, without the empty rows around it, and bring its text closer to the bar on its left")
+			.addToggle(toggle => toggle
+				.setValue(this.plugin.settings.tidyEmbeds)
+				.onChange(async (value) => {
+					this.plugin.settings.tidyEmbeds = value;
+					await this.plugin.saveSettings();
+				}));
+
 		const snippet = new Setting(containerEl)
 			.setName("Startup snippet")
 			.setDesc("");

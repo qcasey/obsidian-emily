@@ -117,6 +117,8 @@ export interface EmilySettings {
 	dateStamps: boolean;
 	/** Draw a date at the start or end of a line at the right edge, and drop a repeat of it. */
 	dateStampsAlign: boolean;
+	/** Seat embeds in list items beside their bullet, and tighten the space inside embeds. */
+	tidyEmbeds: boolean;
 	/** Under a daily note, show the lines from other notes that link to that day. */
 	writtenElsewhere: boolean;
 	/** Back and forward buttons in the tab bar, for when the tab title bar (which has Obsidian's own) is hidden. */
@@ -187,6 +189,7 @@ export const DEFAULT_SETTINGS: EmilySettings = {
 	relativeNoteTitles: true,
 	dateStamps: true,
 	dateStampsAlign: true,
+	tidyEmbeds: true,
 	writtenElsewhere: true,
 	timestampElsewhereTrigger: "@",
 	tabBarNavButtons: true,

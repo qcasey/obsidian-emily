@@ -1764,3 +1764,59 @@ body.show-view-header .emily-nav-buttons {
 	opacity: 0.35;
 	pointer-events: none;
 }
+
+/* Tidy embeds: ordinary embeds, not the one-line snippets above or the journal's day notes */
+
+/* In a list item whose text opens with an embed, seat it beside the bullet:
+   as a block it would start a row of its own and leave the bullet on an empty one.
+   Only once Obsidian has given the line its hanging indent, or it would cover the bullet */
+.emily-tidy-embeds .cm-line.emily-embed-first[style*="padding-inline-start"] > .markdown-embed:not(:is([alt="..."], [alt="…"])) {
+	margin-top: calc(var(--line-height-normal) * -1em);
+	margin-top: -1lh;
+}
+
+/* Likewise the empty row after an embed that ends the item */
+.emily-tidy-embeds .cm-line.emily-embed-last > .markdown-embed:not(:is([alt="..."], [alt="…"])) {
+	margin-bottom: calc(var(--line-height-normal) * -1em);
+	margin-bottom: -1lh;
+}
+
+/* Beside a date at the line's edge, let the embed's first row run up to the date
+   instead of the whole embed standing clear of it */
+.emily-tidy-embeds :is(.cm-line, li, p):has(> .emily-date-stamp-aligned) > .markdown-embed:not(:is([alt="..."], [alt="…"])) :is(.markdown-embed-content, .markdown-preview-view) {
+	overflow: visible;
+}
+
+/* Obsidian leaves 24px between an embed's bar and its text, which after a bullet
+   reads as a second indent. Half that */
+.emily-tidy-embeds .markdown-embed:not(:is([alt="..."], [alt="…"])) > .markdown-embed-title,
+.emily-tidy-embeds .markdown-embed:not(:is([alt="..."], [alt="…"])) > .markdown-embed-content > .markdown-preview-view {
+	padding-inline-start: 12px;
+}
+
+/* The button that opens the embedded note sits over the top right corner of the text.
+   Keep the text clear of it, and centre it on the first row */
+.emily-tidy-embeds .markdown-embed:not(:is([alt="..."], [alt="…"])) > .markdown-embed-content > .markdown-preview-view {
+	padding-inline-end: 32px;
+}
+
+.emily-tidy-embeds .markdown-embed:not(:is([alt="..."], [alt="…"])) > .markdown-embed-link {
+	top: calc((var(--line-height-normal) * 1em - 26px) / 2);
+	top: calc((1lh - 26px) / 2);
+	inset-inline-end: 0;
+}
+
+/* A date at the line's edge stands to the left of that button */
+.emily-tidy-embeds :is(.cm-line, li, p):has(> .markdown-embed:not(:is([alt="..."], [alt="…"]))) > .emily-date-stamp-aligned {
+	margin-inline-end: 30px;
+}
+
+/* A picture that opens a list item hangs from the bullet's row, not the bullet from its foot */
+.emily-tidy-embeds .cm-line.emily-embed-first > .image-embed,
+.emily-tidy-embeds li > .image-embed.emily-embed-first {
+	vertical-align: top;
+}
+
+.emily-tidy-embeds .cm-line .emily-after-embed-space {
+	font-size: 0;
+}

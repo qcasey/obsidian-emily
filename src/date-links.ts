@@ -51,6 +51,11 @@ export function dateStampTooltip(date: Moment, today: Moment): string {
 	return Math.abs(date.diff(today, "days")) <= 6 ? `${full} · ${relativeDayLabel(date, today)}` : full;
 }
 
+/** Offset of a line's own text: past its quote markers, list marker and task box. */
+export function lineTextStart(text: string): number {
+	return LINE_PREFIX_RE.exec(text)?.[0].length ?? 0;
+}
+
 /**
  * - `inline`: a date mentioned in the middle of a sentence.
  * - `stamp`: a date at the start or end of a line's text, dating the whole line.
@@ -92,7 +97,7 @@ export function findDateLinks(text: string, basenameFormat: string, stamps = tru
 	}
 	if (!stamps || !links.length) return links;
 
-	const start = LINE_PREFIX_RE.exec(text)?.[0].length ?? 0;
+	const start = lineTextStart(text);
 	const end = text.length - (LINE_SUFFIX_RE.exec(text)?.[0].length ?? 0);
 
 	// Links stacked against the start of the text, then against its end
